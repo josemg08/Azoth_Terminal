@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" data-landing><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azoth</title>
+<meta name="claude:search" content="Viewer for the Azoth mock set: a list of mock pages grouped by folder, and each page opens inside this viewer with a back bar. Dark navy Observatory look with amber accents.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;700&display=swap">
+<style>:root{--ink:#0f1a2b;--panel:#14233a;--line:#38507a;--bone:#e8e2d0;--mist:#9db0cf;--amber:#e3b04b}*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:var(--ink) radial-gradient(#e8e2d033 1px,transparent 1px) 0 0/34px 34px;color:var(--bone);font:15px/1.5 "IBM Plex Sans","Segoe UI",sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:12px clamp(14px,3vw,40px);border-bottom:1px solid var(--line);background:var(--ink);flex:none}
+.brand{font:700 18px "Cormorant Garamond",serif;letter-spacing:.2em;text-transform:uppercase;color:var(--amber)}header a.hub{border:1px solid var(--line);padding:4px 10px}header a{color:var(--amber);font:12px "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+header .cur{color:var(--mist);font:12px "IBM Plex Mono",monospace;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{flex:1;overflow:auto;padding:26px clamp(16px,4vw,56px) 70px}h1,h2,h3{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:500}
+h1{font-size:clamp(34px,6vw,52px);line-height:1}.lead{color:var(--mist);margin:8px 0 26px;max-width:60ch}h2{font-size:26px;margin:26px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;max-width:1100px}.ac{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);padding:14px 16px;color:inherit;text-decoration:none}
+.ac:hover{border-color:var(--amber)}.ac h3{font-size:22px;line-height:1.15}.go{font:11px "IBM Plex Mono",monospace;color:var(--amber)}
+iframe{flex:1;width:100%;border:0;background:#0f1a2b}[hidden]{display:none!important}</style></head>
+<body><header><span class="brand">Azoth</span><a href="#start" id="back" hidden>◀ All pages</a><span class="cur" id="cur"></span></header>
+<main id="home"></main><iframe id="view" title="mock page" hidden></iframe>
+<script>
+const PAGES=[{"slug": "1-stacks", "path": "1-stacks.html", "title": "Azoth: Three ways to build it", "group": "main"}, {"slug": "2-app-frame", "path": "2-app-frame.html", "title": "Azoth: App frame", "group": "main"}, {"slug": "3-engine", "path": "3-engine.html", "title": "Azoth: Terminal engine", "group": "main"}, {"slug": "4-pty", "path": "4-pty.html", "title": "Azoth: PTY layer", "group": "main"}, {"slug": "5-shells", "path": "5-shells.html", "title": "Azoth: Shells", "group": "main"}, {"slug": "6-features", "path": "6-features.html", "title": "Azoth: Features and settings", "group": "main"}, {"slug": "7-packaging", "path": "7-packaging.html", "title": "Azoth: Packaging and updates", "group": "main"}, {"slug": "8-testing", "path": "8-testing.html", "title": "Azoth: Testing on several OS", "group": "main"}, {"slug": "9-structure", "path": "9-structure.html", "title": "Azoth: Project structure", "group": "main"}],INTRO="Terminal for Windows first, built for Windows, Mac and Linux. Options with pros and cons.",TITLE="Azoth";
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function draw(){
+  const slug=location.hash.slice(1),p=PAGES.find(x=>x.slug===slug);
+  $("#back").hidden=$("#view").hidden=!p;$("#home").hidden=!!p;$("#cur").textContent=p?p.path:"";
+  if(p){if(!$("#view").src.endsWith(p.path))$("#view").src=p.path;document.title=p.title;return}
+  document.title=TITLE;const g={};PAGES.forEach(x=>(g[x.group]=g[x.group]||[]).push(x));
+  $("#home").innerHTML=`<h1>${esc(TITLE)}</h1><p class="lead">${esc(INTRO)}</p>`+Object.entries(g).map(([n,l])=>`<h2>${esc(n)}</h2><div class="cards">${l.map(x=>`<a class="ac" href="#${x.slug}"><h3>${esc(x.title)}</h3><span class="go">${esc(x.path)}</span></a>`).join("")}</div>`).join("");
+}
+addEventListener("hashchange",draw);draw();
+</script></body></html>

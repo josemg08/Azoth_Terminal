@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azoth: Project structure</title><link rel="stylesheet" href="azoth.css"></head><body>
+<header><span class="brand">Azoth</span></header>
+<main><span class="lab">Mock 9 of 9 · working name</span><h1>Project structure</h1><p class="lead">One rule: the core never talks to the OS directly.</p>
+
+<div class="card"><div class="tree">Azoth/
+  core/        tabs, profiles, settings, themes   (no OS calls)
+  ui/          screens, keys, look                 (web or native)
+  platform/
+    windows/   pty · shell finder · paths · keymap
+    macos/     same list, same names
+    linux/     same list, same names
+  ci/          build and test on win + mac + linux
+  tests/       unit + PTY smoke test (runs everywhere)
+  docs/        decisions, options</div></div>
+<div class="row" style="margin-top:12px"><div class="card"><span class="lab">Platform contract</span><p>spawnPty · listShells · configDir · keymap · openUrl · notify</p></div>
+<div class="card"><span class="lab">Later kinds</span><p><b style="display:inline">Web terminal:</b> same engine, shell on a PC, opened from a browser or phone. Needs login.<br><b style="display:inline">Custom terminal:</b> panels and buttons built for your own tools.</p></div></div>
+
+<nav class="pg"><a href="1-stacks.html">Stacks</a><a href="2-app-frame.html">App frame</a><a href="3-engine.html">Engine</a><a href="4-pty.html">PTY</a><a href="5-shells.html">Shells</a><a href="6-features.html">Features</a><a href="7-packaging.html">Packaging</a><a href="8-testing.html">Testing</a><a href="9-structure.html" class=on>Structure</a></nav></main></body></html>

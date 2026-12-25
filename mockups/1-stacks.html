@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azoth: Three ways to build it</title><link rel="stylesheet" href="azoth.css"></head><body>
+<header><span class="brand">Azoth</span></header>
+<main><span class="lab">Mock 1 of 9 · working name</span><h1>Three ways to build it</h1><p class="lead">Pick one stack. Pieces are explained on the next pages.</p>
+
+<div class="row">
+<div class="card pick"><span class="lab">A · fast start</span><b>Electron + xterm.js + node-pty</b><p>Same code on all OS. Proven by VS Code.</p><p><span class="p">Pro</span> working in days.<br><span class="c">Con</span> 100 MB+ app, native rebuilds.</p></div>
+<div class="card"><span class="lab">B · lean</span><b>Tauri 2 + xterm.js + portable-pty</b><p>Small, Rust backend, same web UI as A.</p><p><span class="p">Pro</span> small, fast start.<br><span class="c">Con</span> Linux web view varies, Rust.</p></div>
+<div class="card"><span class="lab">C · native</span><b>Rust + alacritty_terminal + wgpu</b><p>No web view. Like Zed or COSMIC Terminal.</p><p><span class="p">Pro</span> fastest, tiny.<br><span class="c">Con</span> most work, draw UI yourself.</p></div>
+</div>
+<div class="row" style="margin-top:12px">
+<div class="card"><span class="lab">Have</span><p>Observatory look · colour-per-profile idea from tcolor · BackRoomTasks board · GitHub Actions (free on public repos).</p></div>
+<div class="card"><span class="lab">Need</span><p>Engine · PTY · shell finder per OS · packaging · CI on 3 OS · icon and name.</p></div>
+</div>
+<p class="lead" style="margin-top:16px">Suggestion: <b style="display:inline">A</b>. The UI is web code, so moving to B later reuses it. C only if speed matters most.</p>
+
+<nav class="pg"><a href="1-stacks.html" class=on>Stacks</a><a href="2-app-frame.html">App frame</a><a href="3-engine.html">Engine</a><a href="4-pty.html">PTY</a><a href="5-shells.html">Shells</a><a href="6-features.html">Features</a><a href="7-packaging.html">Packaging</a><a href="8-testing.html">Testing</a><a href="9-structure.html">Structure</a></nav></main></body></html>
