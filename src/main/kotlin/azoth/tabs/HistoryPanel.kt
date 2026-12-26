@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,23 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.WindowPosition
-import androidx.compose.ui.window.rememberDialogState
 import azoth.ui.hexColor
 import azoth.core.HistoryEntry
 import azoth.core.TimeAgo
@@ -51,49 +40,33 @@ import azoth.ui.Fib
 @Composable
 fun HistoryPanel(owner: java.awt.Window, c: TabsController) {
     val onClose = { c.dialogs.historyOpen = false }
-    DialogWindow(
-        onCloseRequest = onClose,
-        state = rememberDialogState(position = centeredOver(owner, Fib.d233 + Fib.d233 + Fib.d34 + Fib.d8, Fib.d233 + Fib.d144 + Fib.d34), width = Fib.d233 + Fib.d233 + Fib.d34 + Fib.d8, height = Fib.d233 + Fib.d144 + Fib.d34),
-        title = "Azoth history", undecorated = true, resizable = false,
+    OverlayWindow(
+        "Azoth history", Fib.d233 + Fib.d233 + Fib.d34 + Fib.d8, Fib.d233 + Fib.d144 + Fib.d34, onClose, owner = owner,
+        dismissOnBlur = { c.dialogs.reopenAsk == null && c.dialogs.missingFolder == null && !c.dialogs.clearAsk },
     ) {
-        CenterOver(owner)
-        DisposableEffect(window) {
-            val l = object : java.awt.event.WindowAdapter() {
-                override fun windowLostFocus(e: java.awt.event.WindowEvent) {
-                    if (c.dialogs.reopenAsk == null && c.dialogs.missingFolder == null && !c.dialogs.clearAsk) onClose()
-                }
-            }
-            window.addWindowFocusListener(l)
-            onDispose { window.removeWindowFocusListener(l) }
+        Row(Modifier.fillMaxWidth().height(Fib.d34).padding(horizontal = Fib.d13), verticalAlignment = Alignment.CenterVertically) {
+            Label("HISTORY", Chrome.green, 14.sp, Modifier.weight(1f))
+            Label("${c.history.previous.size} previous", Chrome.dim, 12.sp)
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Chrome.darkGreen))
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+        if (c.history.previous.isEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(Fib.d21)) { Label("No previous terminals yet. Closed tabs show up here.", Chrome.dim, 13.sp, maxLines = 2) }
         }
-        Column(
-            Modifier.fillMaxSize().background(Chrome.black).border(1.dp, Chrome.green)
-                .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { onClose(); true } else false },
-        ) {
-            Row(Modifier.fillMaxWidth().height(Fib.d34).padding(horizontal = Fib.d13), verticalAlignment = Alignment.CenterVertically) {
-                Label("HISTORY", Chrome.green, 14.sp, Modifier.weight(1f))
-                Label("${c.history.previous.size} previous", Chrome.dim, 12.sp)
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Chrome.darkGreen))
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                if (c.history.previous.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().padding(Fib.d21)) { Label("No previous terminals yet. Closed tabs show up here.", Chrome.dim, 13.sp, maxLines = 2) }
-                }
-                val now = System.currentTimeMillis()
-                for (e in c.history.previous) HistoryRow(e, now) { c.history.requestReopen(e) }
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Chrome.darkGreen))
-            Row(
-                Modifier.fillMaxWidth().height(Fib.d55).padding(horizontal = Fib.d13),
-                horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (c.history.previous.isNotEmpty()) {
-                    DialogButton("Clear history", Chrome.text, Chrome.panel, { c.dialogs.clearAsk = true }, Fib.d144)
-                    Box(Modifier.width(Fib.d13))
-                }
-                DialogButton("Close", Chrome.text, Chrome.darkGreen, onClose)
-            }
+        val now = System.currentTimeMillis()
+        for (e in c.history.previous) HistoryRow(e, now) { c.history.requestReopen(e) }
+    }
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Chrome.darkGreen))
+    Row(
+        Modifier.fillMaxWidth().height(Fib.d55).padding(horizontal = Fib.d13),
+        horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (c.history.previous.isNotEmpty()) {
+            DialogButton("Clear history", Chrome.text, Chrome.panel, { c.dialogs.clearAsk = true }, Fib.d144)
+            Box(Modifier.width(Fib.d13))
         }
+        DialogButton("Close", Chrome.text, Chrome.darkGreen, onClose)
+    }
     }
 }
 
