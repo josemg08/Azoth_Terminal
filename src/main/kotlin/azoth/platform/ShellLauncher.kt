@@ -1,11 +1,9 @@
 package azoth.platform
 
 import azoth.core.CwdOscFilter
+import azoth.core.ShellStart
 import java.io.File
 import java.util.Base64
-
-/** How to start one shell: the command line plus extra environment variables. */
-data class ShellStart(val command: List<String>, val env: Map<String, String> = emptyMap())
 
 /** Picks the shell to start. Windows-specific names live here only. */
 object ShellLauncher {

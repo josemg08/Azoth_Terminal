@@ -14,6 +14,7 @@ import azoth.core.HistoryLog
 import azoth.core.IconColor
 import azoth.core.IconStore
 import azoth.core.KeyAction
+import azoth.core.Platform
 import azoth.core.Reopen
 import azoth.core.RestorePlan
 import azoth.core.RestoreTab
@@ -23,8 +24,6 @@ import azoth.core.TabLook
 import azoth.core.TabState
 import azoth.core.TabTitle
 import azoth.history.HistoryStore
-import azoth.platform.AppDirs
-import azoth.platform.ShellLauncher
 import azoth.term.TerminalTab
 import azoth.term.Watermark
 import java.io.File
@@ -35,13 +34,14 @@ import java.util.UUID
  * and keeps the saved history ([HistoryLog]) and the tabs that were open when the app ends.
  */
 class TabsController(
-    private val shell: String = TabTitle.shellName(ShellLauncher.command()),
-    private val store: ColorStore = ColorStore(AppDirs.dir().resolve("colors.json")),
-    private val history: HistoryStore = HistoryStore(AppDirs.dir().resolve("history.json")),
-    val icons: IconStore = IconStore(AppDirs.dir().resolve("icons")),
+    private val platform: Platform,
+    private val shell: String = TabTitle.shellName(platform.shellCommand()),
+    private val store: ColorStore = ColorStore(platform.appDir().resolve("colors.json")),
+    private val history: HistoryStore = HistoryStore(platform.appDir().resolve("history.json")),
+    val icons: IconStore = IconStore(platform.appDir().resolve("icons")),
     private val exists: (String) -> Boolean = { File(it).isDirectory },
     private val now: () -> Long = System::currentTimeMillis,
-    private val home: String = ShellLauncher.homeDir(),
+    private val home: String = platform.homeDir(),
 ) {
     private var log: HistoryLog = history.load()
     private var saved: HistoryLog = log
@@ -110,6 +110,7 @@ class TabsController(
         val look = spec?.entry?.look ?: TabLook()
         looks[id] = look
         terminals[id] = TerminalTab(
+            platform,
             colors = spec?.entry?.colors ?: Palettes.azoth.colors,
             watermark = watermarkOf(look),
             startDir = dir,

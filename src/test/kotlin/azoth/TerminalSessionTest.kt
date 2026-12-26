@@ -1,13 +1,13 @@
 package azoth
 
-import azoth.platform.ShellLauncher
+import azoth.platform.WindowsPlatform
 import azoth.term.TerminalSession
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 class TerminalSessionTest {
     @Test fun echoOutputArrives() {
-        val s = TerminalSession(ShellLauncher.command(), ShellLauncher.homeDir())
+        val s = TerminalSession(WindowsPlatform.shellCommand(), WindowsPlatform.homeDir(), platform = WindowsPlatform)
         try {
             s.connector.write("echo azoth\r")
             val out = StringBuilder()

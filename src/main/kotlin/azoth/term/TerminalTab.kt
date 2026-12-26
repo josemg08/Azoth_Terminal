@@ -4,12 +4,13 @@ import azoth.colors.AzothSettings
 import azoth.colors.Palettes
 import azoth.colors.TermColors
 import azoth.core.KeyAction
-import azoth.platform.ShellLauncher
+import azoth.core.Platform
 
 /** One tab's terminal: its own shell (pty4j) and its own JediTerm widget. Lives until [close], visible or not. */
 class TerminalTab(
+    private val platform: Platform,
     colors: TermColors = Palettes.azoth.colors,
-    startDir: String = ShellLauncher.homeDir(),
+    startDir: String = platform.homeDir(),
     /** The shell's folder each time it reports one (EDT). */
     private val onCwd: (String) -> Unit = {},
     onTabKey: (KeyAction) -> Unit = {},
@@ -20,7 +21,7 @@ class TerminalTab(
         private set
     private fun report(dir: String) { cwd = dir; javax.swing.SwingUtilities.invokeLater { onCwd(dir) } }
 
-    private fun newSession(dir: String) = TerminalSession(ShellLauncher.command(), dir, ::report)
+    private fun newSession(dir: String) = TerminalSession(platform.shellCommand(), dir, ::report, platform)
     private var current = newSession(startDir)
     private var closed = false
     private val shellTimer: javax.swing.Timer
@@ -35,7 +36,7 @@ class TerminalTab(
             start()
             onRestart = {
                 current.close()
-                current = newSession(cwd.takeIf { java.io.File(it).isDirectory } ?: ShellLauncher.homeDir())
+                current = newSession(cwd.takeIf { java.io.File(it).isDirectory } ?: platform.homeDir())
                 shellEnded = false
                 stop()
                 terminal.reset(false)

@@ -15,7 +15,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import azoth.colors.CustomizeScreen
 import azoth.colors.Palettes
-import azoth.platform.WindowTheme
+import azoth.platform.WindowsPlatform
 import azoth.tabs.ConfirmCloseDialog
 import azoth.tabs.ConfirmDialog
 import azoth.tabs.HistoryPanel
@@ -28,13 +28,13 @@ fun main() = application {
     Window(onCloseRequest = ::exitApplication, title = "Azoth", icon = BitmapPainter(useResource("icons/azoth-256.png", ::loadImageBitmap))) {
         LaunchedEffect(Unit) {
             // Dark native title bar; nudge the size so Windows repaints the frame.
-            if (WindowTheme.darkTitleBar(window.windowHandle)) {
+            if (WindowsPlatform.darkTitleBar(window.windowHandle)) {
                 val s = window.size
                 window.setSize(s.width + 1, s.height)
                 window.setSize(s.width, s.height)
             }
         }
-        val tabs = remember { TabsController() }
+        val tabs = remember { TabsController(WindowsPlatform) }
         DisposableEffect(Unit) { onDispose { tabs.closeAll() } }
         LaunchedEffect(Unit) { while (true) { delay(5_000); tabs.sync() } }
         Column(Modifier.fillMaxSize().background(Color.Black)) {
@@ -44,6 +44,7 @@ fun main() = application {
         tabs.customizing?.let { id ->
             val saved = tabs.colorsOf(id)
             CustomizeScreen(
+                platform = WindowsPlatform,
                 tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
                 initial = saved.colors,
                 initialLook = saved.look,

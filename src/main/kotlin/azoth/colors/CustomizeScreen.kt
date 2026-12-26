@@ -43,9 +43,9 @@ import androidx.compose.ui.window.rememberDialogState
 import azoth.core.IconColor
 import azoth.core.IconImport
 import azoth.core.IconStore
+import azoth.core.Platform
 import azoth.core.TabLook
 import azoth.icons.IconRaster
-import azoth.platform.WindowTheme
 import azoth.platform.chooseSvgFile
 import azoth.tabs.Label
 import azoth.ui.Chrome
@@ -79,6 +79,7 @@ private fun TermColors.withField(i: Int, hex: String) = when (i) {
  */
 @Composable
 fun CustomizeScreen(
+    platform: Platform,
     tabTitle: String,
     initial: TermColors,
     initialLook: TabLook,
@@ -104,7 +105,7 @@ fun CustomizeScreen(
         state = rememberDialogState(position = WindowPosition(Alignment.Center), width = Fib.d233 + Fib.d233 + Fib.d144 + Fib.d13, height = Fib.d233 + Fib.d233 + Fib.d89 + Fib.d34 + Fib.d144 + Fib.d5),
         title = "Azoth - Change colors", resizable = false,
     ) {
-        DisposableEffect(window) { WindowTheme.darkTitleBar(window.windowHandle); onDispose {} }
+        DisposableEffect(window) { platform.darkTitleBar(window.windowHandle); onDispose {} }
         Column(
             Modifier.fillMaxSize().background(Chrome.black).padding(Fib.d21)
                 .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { cancel(); true } else false },

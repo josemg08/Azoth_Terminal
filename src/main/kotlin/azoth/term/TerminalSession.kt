@@ -1,8 +1,8 @@
 package azoth.term
 
 import azoth.core.CwdOscFilter
-import azoth.platform.ShellLauncher
-import azoth.platform.ShellStart
+import azoth.core.Platform
+import azoth.core.ShellStart
 import com.jediterm.core.util.TermSize
 import com.jediterm.terminal.ProcessTtyConnector
 import com.jediterm.terminal.TtyConnector
@@ -13,10 +13,11 @@ import java.nio.charset.StandardCharsets
 
 /**
  * One shell running in a pty4j pseudo-terminal, started in [directory]. The shell is told to report its folder
- * (see [ShellLauncher.withCwdHook]); the reports are removed from the output and passed to [onCwd] (any thread).
+ * (see [Platform.withCwdHook]); the reports are removed from the output and passed to [onCwd] (any thread).
  */
-class TerminalSession(command: List<String>, directory: String, onCwd: (String) -> Unit = {}, hook: Boolean = true) {
-    private val start = if (hook) ShellLauncher.withCwdHook(command) else ShellStart(command)
+class TerminalSession(command: List<String>, directory: String, onCwd: (String) -> Unit = {}, platform: Platform? = null) {
+    /** With a [platform] the shell reports its folder; without one it starts plain. */
+    private val start = platform?.withCwdHook(command) ?: ShellStart(command)
 
     val pty: PtyProcess = PtyProcessBuilder(start.command.toTypedArray())
         .setDirectory(directory)
