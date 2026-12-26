@@ -4,6 +4,7 @@ import azoth.core.ClickCursor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ClickCursorTest {
     private val L = ClickCursor.LEFT
@@ -79,5 +80,12 @@ class SelectionRegressionTest {
             val c = azoth.colors.AzothPalette.getForeground(com.jediterm.terminal.TerminalColor.index(i))
             kotlin.test.assertFalse(c.red > 150 && c.green > 130 && c.blue < 120 && c.green > c.red * 0.7 && c.red - c.green < 60, "ansi $i is yellow")
         }
+    }
+
+    @Test fun mouseKeysAreOnlyArrows() {
+        assertTrue(ClickCursor.isArrowsOnly(ClickCursor.LEFT.repeat(3) + ClickCursor.RIGHT))
+        assertTrue(!ClickCursor.isArrowsOnly("\u0002"))
+        assertTrue(!ClickCursor.isArrowsOnly(ClickCursor.LEFT + "\u0002"))
+        assertTrue(!ClickCursor.isArrowsOnly(""))
     }
 }

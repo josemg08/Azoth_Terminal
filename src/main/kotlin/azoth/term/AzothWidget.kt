@@ -1,6 +1,11 @@
 package azoth.term
 
+import azoth.core.Cell
 import azoth.core.ClickCursor
+import azoth.core.InterruptGuard
+import azoth.core.PromptLine
+import azoth.core.SelectionClamp
+import azoth.core.ShellState
 import azoth.core.KeyAction
 import azoth.core.KeyChord
 import azoth.core.KeyPolicy
@@ -52,20 +57,50 @@ class AzothPanel(s: SettingsProvider, private val buf: TerminalTextBuffer, st: S
     /** JediTerm's own paste path, so bracketed paste works. */
     fun paste() { actions.firstOrNull { it.name == "Paste" }?.actionPerformed(null) }
 
-    /** Copy the selection to the system clipboard and clear it (JediTerm's private handleCopy(unselect, systemSelection)). */
-    fun copyAndClear() {
-        val m = TerminalPanel::class.java.getDeclaredMethod("handleCopy", Boolean::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
-        m.isAccessible = true
-        m.invoke(this, true, false)
-    }
-
-    /** Remove the selection (JediTerm keeps it in a private field). */
-    fun dropSelection() {
+    /** Replace the selection (JediTerm keeps it in a private field). */
+    fun setSelection(sel: com.jediterm.terminal.model.TerminalSelection?) {
         val f = TerminalPanel::class.java.getDeclaredField("mySelection")
         f.isAccessible = true
-        f.set(this, null)
+        f.set(this, sel)
         repaint()
     }
+
+    /** Cut the selection back to real text: nothing after the last character of a row, nothing on empty rows. */
+    fun clampSelection() {
+        val sel = selection ?: return
+        buf.lock()
+        try {
+            val r = SelectionClamp.clamp(Cell(sel.start.x, sel.start.y), Cell(sel.end.x, sel.end.y)) { y -> lineLen(y) }
+            val clamped = r?.let { (a, b) -> com.jediterm.terminal.model.TerminalSelection(
+                com.jediterm.core.compatibility.Point(a.x, a.y), com.jediterm.core.compatibility.Point(b.x, b.y)) }
+            val same = clamped != null && clamped.start == sel.start && clamped.end == sel.end
+            if (!same) setSelection(clamped)
+        } finally { buf.unlock() }
+    }
+
+    private fun lineLen(y: Int): Int =
+        if (y < -buf.historyLinesCount || y >= buf.height) 0 else buf.getLine(y).text.trimEnd(' ', '\u0000').length
+
+    /** Copy the (clamped) selection as clean text, then clear it. Never copies empty cells or control characters. */
+    fun copyAndClear() {
+        clampSelection()
+        val sel = selection
+        if (sel != null) {
+            val text = buf.run {
+                lock()
+                try {
+                    val (a, b) = if (sel.start.y < sel.end.y || (sel.start.y == sel.end.y && sel.start.x <= sel.end.x)) sel.start to sel.end else sel.end to sel.start
+                    SelectionClamp.text(Cell(a.x, a.y), Cell(b.x, b.y), { y -> if (y < -historyLinesCount || y >= height) "" else getLine(y).text }, { y -> getLine(y).isWrapped })
+                } finally { unlock() }
+            }
+            if (text.isNotEmpty()) java.awt.Toolkit.getDefaultToolkit().systemClipboard
+                .setContents(java.awt.datatransfer.StringSelection(text), null)
+        }
+        dropSelection()
+    }
+
+    /** Remove the selection. */
+    fun dropSelection() = setSelection(null)
 
     /**
      * JediTerm draws the cursor cell from that cell's own style (PSReadLine colours, bold...), so the glyph under the
@@ -117,7 +152,27 @@ class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
         terminalPanel.repaint()
     }
 
+    /** Set by the owner: is a command (child process of the shell) running right now? */
+    var commandRunning: () -> Boolean = { true }
+    private val guard = InterruptGuard()
+
     private fun interrupt() { ttyConnector?.write(byteArrayOf(3)) }
+
+    /** Running command, and whether the input line holds typed text (only read from the cursor row block). */
+    private fun shellState(): ShellState {
+        val running = runCatching { commandRunning() }.getOrDefault(true)
+        val buf = terminalTextBuffer
+        val typed = buf.run {
+            lock()
+            try {
+                val row = (terminal.cursorY - 1).coerceIn(0, height - 1)
+                val block = ClickCursor.inputBlock(row, height) { r -> getLine(r).isWrapped }
+                // The block's last row ends the typed text; a wrapped block means text is there.
+                block.first != block.last || PromptLine.hasTypedText(getLine(block.last).text)
+            } finally { unlock() }
+        }
+        return ShellState(running, typed)
+    }
 
     init {
         background = Color(0, 0, 0)
@@ -133,6 +188,7 @@ class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
             override fun mouseClicked(e: MouseEvent) { MouseLog.log(desc("clicked", e)) }
             override fun mouseReleased(e: MouseEvent) {
                 MouseLog.log(desc("released", e))
+                panel.clampSelection() // nothing after the end of the text stays selected
                 val p = pressed ?: return MouseLog.log("  skip: no left press recorded")
                 pressed = null
                 if (!SwingUtilities.isLeftMouseButton(e)) return MouseLog.log("  skip: not left button")
@@ -156,7 +212,8 @@ class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
                     e.consume(); return
                 }
                 val chord = KeyChord(e.keyCode, e.isControlDown, e.isShiftDown, e.isAltDown)
-                when (KeyPolicy.decide(chord, panel.selection != null)) {
+                if (e.isControlDown) panel.clampSelection()
+                when (guard.decide(chord, panel.selection != null, shellState(), System.currentTimeMillis())) {
                     KeyAction.Copy -> panel.copyAndClear()
                     KeyAction.Paste -> panel.paste()
                     KeyAction.Interrupt -> interrupt()
@@ -198,7 +255,7 @@ class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
         }
         MouseLog.log("  cell=${panel.cellWidth}x${panel.cellHeight} click=$clickRow,$clickCol cursor=$cursorRow,$cursorCol cols=$cols rows=$rows -> " +
             if (keys == null) "no move" else "${keys.length / 3} x ${if (keys.startsWith(ClickCursor.LEFT)) "Left" else "Right"} (${keys.length} chars)")
-        if (keys == null) return
+        if (keys == null || !ClickCursor.isArrowsOnly(keys)) return
         ttyConnector?.write(keys)
     }
 }

@@ -5,6 +5,9 @@ object ClickCursor {
     const val LEFT = "\u001B[D"
     const val RIGHT = "\u001B[C"
 
+    /** True when [s] holds only Left/Right arrow sequences: nothing else may be sent for a mouse action. */
+    fun isArrowsOnly(s: String) = s.isNotEmpty() && s.replace(LEFT, "").replace(RIGHT, "").isEmpty()
+
     /** Press and release within [TOLERANCE] px count as a click, not a drag. */
     const val TOLERANCE = 8
     fun isPlainClick(x0: Int, y0: Int, x1: Int, y1: Int) =

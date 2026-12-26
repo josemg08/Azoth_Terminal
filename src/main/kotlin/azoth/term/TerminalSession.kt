@@ -25,6 +25,16 @@ class TerminalSession(command: List<String>, directory: String) {
         }
     }
 
+    /** A command is running when the shell has a child process (the console host itself does not count). */
+    fun commandRunning(): Boolean = runCatching {
+        ProcessHandle.of(pty.pid()).map { h ->
+            h.children().anyMatch { c ->
+                val n = c.info().command().map { it.substringAfterLast('\\').lowercase() }.orElse("")
+                n != "conhost.exe" && n != "openconsole.exe"
+            }
+        }.orElse(true)
+    }.getOrDefault(true)
+
     fun close() {
         connector.close()
         pty.destroy()

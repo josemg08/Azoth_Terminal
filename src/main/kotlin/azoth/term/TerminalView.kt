@@ -24,6 +24,7 @@ fun TerminalView(
         installDarkSwing()
         AzothWidget(AzothSettings()).apply {
             ttyConnector = session.connector
+            commandRunning = { current.commandRunning() }
             start()
             onRestart = {
                 current.close()
