@@ -44,3 +44,6 @@ v1.0.0 is for Windows. The core is OS-neutral; macOS and Linux come later. Detai
 ## Name
 *Azoth* comes from the Arabic *al-zaibaq*, "the mercury". In alchemy it is the universal solvent and the animating life force. It was written with the first and last letter of the Latin, Greek and Hebrew alphabets (A and Z, alpha and omega, aleph and tav): the beginning and end of all matter, and the spiritual essence of the Great Work.
 The alphabet reading is a later esoteric interpretation, not the etymology.
+
+## License
+MIT, see [LICENSE](LICENSE).
