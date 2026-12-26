@@ -1,19 +1,16 @@
 package azoth.colors
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import java.nio.file.Files
+import azoth.storage.JsonFile
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import azoth.core.TabColors
 
 @Serializable
 data class ColorFile(val tabs: List<TabColors> = emptyList())
 
 /** Colours per tab id, kept in a JSON file (`%APPDATA%\Azoth\colors.json`). A missing or damaged file means no saved colours. */
-class ColorStore(private val file: Path) {
-    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
+class ColorStore(file: Path) {
+    private val json = JsonFile(file, ColorFile.serializer())
     private val byId = LinkedHashMap<Int, TabColors>()
 
     init { load() }
@@ -35,15 +32,8 @@ class ColorStore(private val file: Path) {
 
     private fun load() {
         byId.clear()
-        val text = runCatching { Files.readString(file) }.getOrNull() ?: return
-        val f = runCatching { json.decodeFromString<ColorFile>(text) }.getOrNull() ?: return
-        for (t in f.tabs) if (t.colors.isValid) byId[t.tabId] = t.copy(look = t.look.orDefault())
+        for (t in json.read()?.tabs.orEmpty()) if (t.colors.isValid) byId[t.tabId] = t.copy(look = t.look.orDefault())
     }
 
-    private fun save() {
-        Files.createDirectories(file.toAbsolutePath().parent)
-        val tmp = file.resolveSibling(file.fileName.toString() + ".tmp")
-        Files.writeString(tmp, json.encodeToString(ColorFile(byId.values.toList())))
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING)
-    }
+    private fun save() = json.write(ColorFile(byId.values.toList()))
 }
