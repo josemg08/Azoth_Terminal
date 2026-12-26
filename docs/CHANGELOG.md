@@ -1,6 +1,14 @@
 # Changelog
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.0.1] - 2026-12-26
+### Changed
+- Internal refactor, no behaviour change: Platform interface for per-OS code, key rules independent of AWT, widget, tab controller, icon code and Customize screen split into small classes, shared settings folder, JSON file and overlay window helpers.
+### Removed
+- Mouse debug logger.
+### Fixed
+- Flaky shell test made deterministic.
+
 ## [1.0.0] - 2026-12-26
 ### Added
 - Tabs with pinning and right-click menu.

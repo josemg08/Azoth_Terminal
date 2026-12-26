@@ -26,7 +26,7 @@
 Logo files: `branding/azoth-logo.svg` and `branding/azoth-logo-mark.svg` (mark only, no disc; handy as a watermark).
 
 ## Download
-Coming with v1.0.0 on [GitHub Releases](https://github.com/josemg08/Azoth_Terminal/releases): a Windows installer (`.msi`) and a portable zip.
+Download from [GitHub Releases](https://github.com/josemg08/Azoth_Terminal/releases): a Windows installer (`.msi`) and a portable zip.
 
 ## Build from source
 Needs JDK 25.
@@ -39,7 +39,7 @@ Needs JDK 25.
 Kotlin, Compose Multiplatform Desktop, JediTerm, pty4j (ConPTY on Windows). Exact version pins, Gradle dependency verification and lockfile, few dependencies, no install-time scripts.
 
 ## Status
-v1.0.0 is for Windows. The core is OS-neutral; macOS and Linux come later. Details: [spec](docs/spec.md), [plan](docs/plan.md), [changelog](docs/CHANGELOG.md).
+Windows only for now. The core is OS-neutral; macOS and Linux come later. Details: [spec](docs/spec.md), [plan](docs/plan.md), [changelog](docs/CHANGELOG.md).
 
 ## Name
 *Azoth* comes from the Arabic *al-zaibaq*, "the mercury". In alchemy it is the universal solvent and the animating life force. It was written with the first and last letter of the Latin, Greek and Hebrew alphabets (A and Z, alpha and omega, aleph and tav): the beginning and end of all matter, and the spiritual essence of the Great Work.
