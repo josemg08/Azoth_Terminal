@@ -4,8 +4,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import azoth.colors.ColorStore
 import azoth.colors.Palette
 import azoth.colors.Palettes
-import azoth.colors.TabColors
-import azoth.colors.TermColors
+import azoth.core.TabColors
+import azoth.core.TermColors
 import azoth.core.HistoryEntry
 import azoth.core.IconColor
 import azoth.core.IconStore

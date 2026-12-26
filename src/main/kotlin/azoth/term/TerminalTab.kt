@@ -2,7 +2,7 @@ package azoth.term
 
 import azoth.colors.AzothSettings
 import azoth.colors.Palettes
-import azoth.colors.TermColors
+import azoth.core.TermColors
 import azoth.core.KeyAction
 import azoth.core.Platform
 

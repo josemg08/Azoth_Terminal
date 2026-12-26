@@ -1,22 +1,12 @@
 package azoth.colors
 
-import azoth.core.TabLook
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-
-/**
- * One tab's saved colours. [paletteName] is set when they are exactly a built-in palette; [basedOn] is the built-in
- * palette a customised set started from (what "Reset to palette" returns to).
- */
-@Serializable
-data class TabColors(
-    val tabId: Int, val paletteName: String? = null, val basedOn: String? = null, val colors: TermColors,
-    val look: TabLook = TabLook(),
-)
+import azoth.core.TabColors
 
 @Serializable
 data class ColorFile(val tabs: List<TabColors> = emptyList())

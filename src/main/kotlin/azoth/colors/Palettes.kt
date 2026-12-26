@@ -1,5 +1,6 @@
 package azoth.colors
 
+import azoth.core.TermColors
 /**
  * Built-in palettes. Sources (checked 2026-12-25):
  * - Campbell, One Half Dark, Tango Dark, Solarized Dark, Vintage: Windows Terminal `defaults.json` (microsoft/terminal, main).

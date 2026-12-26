@@ -2,7 +2,8 @@ package azoth
 
 import azoth.colors.ColorStore
 import azoth.colors.Palettes
-import azoth.colors.TabColors
+import azoth.core.TabColors
+import azoth.core.TermColors
 import azoth.core.HistoryEntry
 import azoth.core.HistoryLog
 import azoth.core.IconColor
@@ -65,11 +66,11 @@ class TabLookTest {
         val dir = Files.createTempDirectory("azoth-look")
         try {
             val c = Palettes.azoth.colors
-            val colorsJson = """{"tabs":[{"tabId":1,"paletteName":"Azoth","colors":${kotlinx.serialization.json.Json.encodeToString(azoth.colors.TermColors.serializer(), c)}}]}"""
+            val colorsJson = """{"tabs":[{"tabId":1,"paletteName":"Azoth","colors":${kotlinx.serialization.json.Json.encodeToString(TermColors.serializer(), c)}}]}"""
             Files.writeString(dir.resolve("colors.json"), colorsJson)
             assertEquals(TabLook(), ColorStore(dir.resolve("colors.json")).get(1)!!.look)
 
-            val e = kotlinx.serialization.json.Json.encodeToString(azoth.colors.TermColors.serializer(), c)
+            val e = kotlinx.serialization.json.Json.encodeToString(TermColors.serializer(), c)
             Files.writeString(dir.resolve("history.json"), """{"entries":[{"id":"x","title":"t","cwd":"C:\\p","colors":$e,"lastUsed":5}]}""")
             val log = HistoryStore(dir.resolve("history.json")).load()
             assertEquals(TabLook(), log.get("x")!!.look)

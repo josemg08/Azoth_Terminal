@@ -1,7 +1,7 @@
 package azoth.core
 
-import azoth.colors.TabColors
-import azoth.colors.TermColors
+import azoth.core.TabColors
+import azoth.core.TermColors
 import kotlinx.serialization.Serializable
 
 /**

@@ -1,6 +1,9 @@
 package azoth
 
 import azoth.colors.*
+import azoth.core.Hex
+import azoth.core.TabColors
+import azoth.core.TermColors
 import com.jediterm.terminal.TerminalColor
 import java.nio.file.Files
 import kotlin.test.*

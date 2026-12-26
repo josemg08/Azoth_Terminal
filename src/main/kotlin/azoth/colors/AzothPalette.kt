@@ -5,6 +5,8 @@ import com.jediterm.terminal.TerminalColor
 import com.jediterm.terminal.TextStyle
 import com.jediterm.terminal.emulator.ColorPalette
 import com.jediterm.terminal.ui.settings.DefaultSettingsProvider
+import azoth.core.Hex
+import azoth.core.TermColors
 
 private fun rgb(hex: String): Color {
     val v = Hex.parse(hex) ?: 0

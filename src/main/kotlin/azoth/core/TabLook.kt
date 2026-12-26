@@ -1,6 +1,6 @@
 package azoth.core
 
-import azoth.colors.Hex
+import azoth.core.Hex
 import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 

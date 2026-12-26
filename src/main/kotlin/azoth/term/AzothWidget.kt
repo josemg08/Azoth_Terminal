@@ -1,7 +1,7 @@
 package azoth.term
 
 import azoth.colors.AzothSettings
-import azoth.colors.TermColors
+import azoth.core.TermColors
 import azoth.core.ClickCursor
 import azoth.core.InterruptGuard
 import azoth.core.KeyAction

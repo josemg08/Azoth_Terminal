@@ -11,7 +11,7 @@ import azoth.core.ShellState
 import azoth.core.KeyAction
 import azoth.core.KeyPolicy
 import azoth.colors.AzothSettings
-import azoth.colors.TermColors
+import azoth.core.TermColors
 import com.jediterm.terminal.TerminalColor
 import com.jediterm.terminal.TextStyle
 import com.jediterm.terminal.emulator.mouse.MouseMode

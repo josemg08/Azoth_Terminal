@@ -51,6 +51,8 @@ import azoth.tabs.Label
 import azoth.ui.Chrome
 import azoth.ui.Fib
 import azoth.ui.hexColor
+import azoth.core.Hex
+import azoth.core.TermColors
 
 private val mono = FontFamily.Monospace
 private val invalid = Color(0xE7, 0x48, 0x56) // terminal bright red
