@@ -90,8 +90,8 @@ fun TabBar(c: TabsController) {
         val hisHover by his.collectIsHoveredAsState()
         Box(
             Modifier.padding(end = Fib.d5).height(Fib.d34 - Fib.d8).width(Fib.d89 - Fib.d13).hoverable(his)
-                .background(if (hisHover || c.historyOpen) Chrome.darkGreen else Chrome.black).border(1.dp, Chrome.green)
-                .clickable { c.historyOpen = !c.historyOpen },
+                .background(if (hisHover || c.dialogs.historyOpen) Chrome.darkGreen else Chrome.black).border(1.dp, Chrome.green)
+                .clickable { c.dialogs.historyOpen = !c.dialogs.historyOpen },
             contentAlignment = Alignment.Center,
         ) { Label("HISTORY", color = Chrome.green, fontFamily = mono, fontSize = 12.sp) }
     }
@@ -102,7 +102,7 @@ fun TabBar(c: TabsController) {
 private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val hovered by src.collectIsHoveredAsState()
-    val look = c.looks[t.id] ?: TabLook()
+    val look = c.look.looks[t.id] ?: TabLook()
     val bg = hexColor(if (active) look.tabBackground else if (hovered) TabShade.hoverBg(look) else TabShade.inactiveBg(look))
     val textColor = hexColor(if (active) look.tabText else TabShade.inactiveText(look))
     Box(
@@ -133,7 +133,7 @@ private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () 
 /** The small icon on the left of the tab name: the tab's SVG in the icon colour, fully opaque, 21 dp. Nothing when the tab has no icon. */
 @Composable
 private fun TabIcon(look: TabLook, c: TabsController) {
-    val file = c.icons.path(look.icon) ?: return
+    val file = c.look.icons.path(look.icon) ?: return
     val argb = IconColor.opaque(IconColor.parse(look.iconColor) ?: return)
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val px = Math.ceil(21 * density.toDouble()).toInt()
@@ -152,10 +152,10 @@ private fun TabMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismis
 /** "Change colors": the built-in palettes with a small preview each, then Customize. */
 @Composable
 private fun PaletteMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismiss: () -> Unit) {
-    val current = c.colorsOf(t.id).paletteName
+    val current = c.look.colorsOf(t.id).paletteName
     PopupMenu(at, Fib.d233 + Fib.d89, Fib.d233 + Fib.d89 + Fib.d34 + Fib.d8, "Azoth colors", onDismiss) {
-        for (p in Palettes.all) PaletteRow(p, selected = p.name == current) { onDismiss(); c.setPalette(t.id, p) }
-        MenuItem("Customize...") { onDismiss(); c.customizing = t.id }
+        for (p in Palettes.all) PaletteRow(p, selected = p.name == current) { onDismiss(); c.look.setPalette(t.id, p) }
+        MenuItem("Customize...") { onDismiss(); c.dialogs.customizing = t.id }
     }
 }
 

@@ -41,39 +41,39 @@ fun main() = application {
             TabBar(tabs)
             TabHostView(tabs.host, tabs.terminals, tabs.list.activeId)
         }
-        tabs.customizing?.let { id ->
-            val saved = tabs.colorsOf(id)
+        tabs.dialogs.customizing?.let { id ->
+            val saved = tabs.look.colorsOf(id)
             CustomizeScreen(
                 platform = WindowsPlatform,
                 tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
                 initial = saved.colors,
                 initialLook = saved.look,
                 resetTo = Palettes.byName(saved.paletteName ?: saved.basedOn) ?: Palettes.azoth,
-                icons = tabs.icons,
-                onPreview = { c, look -> tabs.preview(id, c, look) },
-                onApply = { c, look -> tabs.setColors(id, c, look = look); tabs.customizing = null; tabs.cleanupIcons() },
-                onCancel = { tabs.customizing = null; tabs.cleanupIcons() },
+                icons = tabs.look.icons,
+                onPreview = { c, look -> tabs.look.preview(id, c, look) },
+                onApply = { c, look -> tabs.look.setColors(id, c, look = look); tabs.dialogs.customizing = null; tabs.cleanupIcons() },
+                onCancel = { tabs.dialogs.customizing = null; tabs.cleanupIcons() },
             )
         }
-        tabs.confirmClose?.let { id ->
+        tabs.dialogs.confirmClose?.let { id ->
             ConfirmCloseDialog(
                 owner = window, tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
-                onCancel = { tabs.confirmClose = null },
+                onCancel = { tabs.dialogs.confirmClose = null },
                 onClose = { tabs.close(id) },
             )
         }
-        if (tabs.historyOpen) HistoryPanel(window, tabs)
-        tabs.reopenAsk?.let { e ->
+        if (tabs.dialogs.historyOpen) HistoryPanel(window, tabs)
+        tabs.dialogs.reopenAsk?.let { e ->
             ConfirmDialog(window, "Open this terminal again?", e.cwd, "Cancel", "Open",
-                onCancel = { tabs.reopenAsk = null }, onOk = { tabs.confirmReopen() })
+                onCancel = { tabs.dialogs.reopenAsk = null }, onOk = { tabs.history.confirmReopen() })
         }
-        tabs.missingFolder?.let { e ->
+        tabs.dialogs.missingFolder?.let { e ->
             ConfirmDialog(window, "Folder no longer exists", "${e.cwd}\nOpen it in the home folder instead?", "Cancel", "Open in home",
-                onCancel = { tabs.missingFolder = null }, onOk = { tabs.openInHome() })
+                onCancel = { tabs.dialogs.missingFolder = null }, onOk = { tabs.history.openInHome() })
         }
-        if (tabs.clearAsk) {
+        if (tabs.dialogs.clearAsk) {
             ConfirmDialog(window, "Clear history?", "Removes all previous terminals. Open tabs stay.", "Cancel", "Clear",
-                onCancel = { tabs.clearAsk = false }, onOk = { tabs.confirmClear() })
+                onCancel = { tabs.dialogs.clearAsk = false }, onOk = { tabs.history.confirmClear() })
         }
     }
 }

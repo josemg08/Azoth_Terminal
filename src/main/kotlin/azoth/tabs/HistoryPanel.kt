@@ -50,7 +50,7 @@ import azoth.ui.Fib
  */
 @Composable
 fun HistoryPanel(owner: java.awt.Window, c: TabsController) {
-    val onClose = { c.historyOpen = false }
+    val onClose = { c.dialogs.historyOpen = false }
     DialogWindow(
         onCloseRequest = onClose,
         state = rememberDialogState(position = centeredOver(owner, Fib.d233 + Fib.d233 + Fib.d34 + Fib.d8, Fib.d233 + Fib.d144 + Fib.d34), width = Fib.d233 + Fib.d233 + Fib.d34 + Fib.d8, height = Fib.d233 + Fib.d144 + Fib.d34),
@@ -60,7 +60,7 @@ fun HistoryPanel(owner: java.awt.Window, c: TabsController) {
         DisposableEffect(window) {
             val l = object : java.awt.event.WindowAdapter() {
                 override fun windowLostFocus(e: java.awt.event.WindowEvent) {
-                    if (c.reopenAsk == null && c.missingFolder == null && !c.clearAsk) onClose()
+                    if (c.dialogs.reopenAsk == null && c.dialogs.missingFolder == null && !c.dialogs.clearAsk) onClose()
                 }
             }
             window.addWindowFocusListener(l)
@@ -72,23 +72,23 @@ fun HistoryPanel(owner: java.awt.Window, c: TabsController) {
         ) {
             Row(Modifier.fillMaxWidth().height(Fib.d34).padding(horizontal = Fib.d13), verticalAlignment = Alignment.CenterVertically) {
                 Label("HISTORY", Chrome.green, 14.sp, Modifier.weight(1f))
-                Label("${c.previous.size} previous", Chrome.dim, 12.sp)
+                Label("${c.history.previous.size} previous", Chrome.dim, 12.sp)
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Chrome.darkGreen))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                if (c.previous.isEmpty()) {
+                if (c.history.previous.isEmpty()) {
                     Box(Modifier.fillMaxWidth().padding(Fib.d21)) { Label("No previous terminals yet. Closed tabs show up here.", Chrome.dim, 13.sp, maxLines = 2) }
                 }
                 val now = System.currentTimeMillis()
-                for (e in c.previous) HistoryRow(e, now) { c.requestReopen(e) }
+                for (e in c.history.previous) HistoryRow(e, now) { c.history.requestReopen(e) }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Chrome.darkGreen))
             Row(
                 Modifier.fillMaxWidth().height(Fib.d55).padding(horizontal = Fib.d13),
                 horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (c.previous.isNotEmpty()) {
-                    DialogButton("Clear history", Chrome.text, Chrome.panel, { c.clearAsk = true }, Fib.d144)
+                if (c.history.previous.isNotEmpty()) {
+                    DialogButton("Clear history", Chrome.text, Chrome.panel, { c.dialogs.clearAsk = true }, Fib.d144)
                     Box(Modifier.width(Fib.d13))
                 }
                 DialogButton("Close", Chrome.text, Chrome.darkGreen, onClose)
