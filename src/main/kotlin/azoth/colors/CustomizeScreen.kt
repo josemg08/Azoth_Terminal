@@ -1,12 +1,6 @@
 package azoth.colors
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -26,51 +18,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberDialogState
+import azoth.core.Hex
 import azoth.core.IconColor
-import azoth.core.IconImport
 import azoth.core.IconStore
 import azoth.core.Platform
 import azoth.core.TabLook
-import azoth.icons.IconRaster
-import azoth.platform.chooseSvgFile
+import azoth.core.TermColors
 import azoth.tabs.Label
 import azoth.ui.Chrome
 import azoth.ui.Fib
-import azoth.ui.hexColor
-import azoth.core.Hex
-import azoth.core.TermColors
-
-private val mono = FontFamily.Monospace
-private val invalid = Color(0xE7, 0x48, 0x56) // terminal bright red
-
-private fun swatch(hex: String): Color = hexColor(hex, Color.Transparent)
-private fun swatchArgb(text: String): Color = IconColor.parse(text)?.let { Color(it) } ?: Color.Transparent
-
-private val mainNames = listOf("Background", "Text", "Cursor", "Selection")
-
-/** The 20 editable values in order: background, text, cursor, selection, then ANSI 0-15. */
-private fun TermColors.fields() = listOf(background, foreground, cursor, selection) + ansi
-private fun TermColors.withField(i: Int, hex: String) = when (i) {
-    0 -> copy(background = hex)
-    1 -> copy(foreground = hex)
-    2 -> copy(cursor = hex)
-    3 -> copy(selection = hex)
-    else -> withAnsi(i - 4, hex)
-}
 
 /**
  * Its own dark window: edit this tab's colours. Every valid hex change shows live in the terminal ([onPreview]).
@@ -101,6 +66,19 @@ fun CustomizeScreen(
     val allValid = texts.all(Hex::isValid) && Hex.isValid(tabBg) && Hex.isValid(tabText) && IconColor.isValid(iconColor)
     fun cancel() { onPreview(initial, initialLook); onCancel() }
     fun setLook(l: TabLook) { look = l; onPreview(committed, l) }
+    fun edit(i: Int, v: String) {
+        texts[i] = v
+        if (Hex.isValid(v)) { committed = committed.withField(i, v); onPreview(committed, look) }
+    }
+    fun reset() {
+        val c = resetTo.colors
+        committed = c
+        c.fields().forEachIndexed { i, v -> texts[i] = v }
+        val d = TabLook()
+        tabBg = d.tabBackground; tabText = d.tabText; iconColor = d.iconColor
+        look = look.copy(tabBackground = d.tabBackground, tabText = d.tabText, iconColor = d.iconColor)
+        onPreview(c, look)
+    }
 
     DialogWindow(
         onCloseRequest = ::cancel,
@@ -116,111 +94,25 @@ fun CustomizeScreen(
             Spacer(Modifier.height(Fib.d3))
             Label("Changes show live in the terminal. Hex as #RRGGBB.", Chrome.dim, 12.sp)
             Spacer(Modifier.height(Fib.d13))
-
-            fun edit(i: Int, v: String) {
-                texts[i] = v
-                if (Hex.isValid(v)) { committed = committed.withField(i, v); onPreview(committed, look) }
-            }
-            Row(Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    SectionLabel("Main")
-                    for (i in 0..1) ColorRow(mainNames[i], texts[i]) { edit(i, it) }
-                }
-                Spacer(Modifier.width(Fib.d21))
-                Column(Modifier.weight(1f)) {
-                    SectionLabel("")
-                    for (i in 2..3) ColorRow(mainNames[i], texts[i]) { edit(i, it) }
-                }
-            }
+            MainColorsSection(texts, ::edit)
             Spacer(Modifier.height(Fib.d8))
             Row(Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) {
-                    SectionLabel("Tab")
-                    ColorRow("Tab background", tabBg, Hex::isValid, 7, swatch(tabBg)) { tabBg = it; if (Hex.isValid(it)) setLook(look.copy(tabBackground = it)) }
-                    ColorRow("Tab text", tabText, Hex::isValid, 7, swatch(tabText)) { tabText = it; if (Hex.isValid(it)) setLook(look.copy(tabText = it)) }
-                }
+                Column(Modifier.weight(1f)) { TabColorsSection(look, tabBg, tabText, { tabBg = it }, { tabText = it }, ::setLook) }
                 Spacer(Modifier.width(Fib.d21))
-                Column(Modifier.weight(1f)) {
-                    SectionLabel("Icon")
-                    ColorRow("Icon color", iconColor, IconColor::isValid, 9, swatchArgb(iconColor)) { iconColor = it; if (IconColor.isValid(it)) setLook(look.copy(iconColor = it)) }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Button("Choose SVG...", width = Fib.d144) {
-                            val path = chooseSvgFile(window) ?: return@Button
-                            iconNote = IconImport.import(path, icons, IconRaster::parses).let { r ->
-                                r.error?.let { it to true } ?: run { setLook(look.copy(icon = r.name)); path.fileName.toString() to false }
-                            }
-                        }
-                        Spacer(Modifier.width(Fib.d8))
-                        Button("Remove icon", enabled = look.icon != null, width = Fib.d89 + Fib.d21) { setLook(look.copy(icon = null)); iconNote = null }
-                    }
-                    Box(Modifier.height(Fib.d21 + Fib.d5), contentAlignment = Alignment.CenterStart) {
-                        iconNote?.let { (m, bad) -> Label(m, if (bad) invalid else Chrome.dim, 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
-                    }
-                }
+                Column(Modifier.weight(1f)) { IconSection(window, icons, look, iconColor, iconNote, { iconColor = it }, { iconNote = it }, ::setLook) }
             }
             Spacer(Modifier.height(Fib.d8))
             SectionLabel("ANSI colors")
-            Row(Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) { for (k in 0..7) ColorRow(AnsiNames.all[k], texts[4 + k]) { edit(4 + k, it) } }
-                Spacer(Modifier.width(Fib.d21))
-                Column(Modifier.weight(1f)) { for (k in 8..15) ColorRow(AnsiNames.all[k], texts[4 + k]) { edit(4 + k, it) } }
-            }
+            AnsiGrid(texts, ::edit)
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Button("Reset to palette") {
-                    val c = resetTo.colors
-                    committed = c
-                    c.fields().forEachIndexed { i, v -> texts[i] = v }
-                    val d = TabLook()
-                    tabBg = d.tabBackground; tabText = d.tabText; iconColor = d.iconColor
-                    look = look.copy(tabBackground = d.tabBackground, tabText = d.tabText, iconColor = d.iconColor)
-                    onPreview(c, look)
-                }
+                DialogButton("Reset to palette", onClick = ::reset)
                 Label("  ${resetTo.name}", Chrome.dim, 12.sp)
                 Spacer(Modifier.weight(1f))
-                Button("Cancel") { cancel() }
+                DialogButton("Cancel", onClick = ::cancel)
                 Spacer(Modifier.width(Fib.d13))
-                Button("Apply", enabled = allValid, strong = true) { onApply(committed, look) }
+                DialogButton("Apply", enabled = allValid, strong = true) { onApply(committed, look) }
             }
         }
     }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Box(Modifier.height(Fib.d21), contentAlignment = Alignment.CenterStart) { Label(text, Chrome.green, 12.sp) }
-}
-
-@Composable
-private fun ColorRow(
-    name: String, text: String, isValid: (String) -> Boolean = Hex::isValid, maxLen: Int = 7,
-    swatchColor: Color = swatch(text), onChange: (String) -> Unit,
-) {
-    val ok = isValid(text)
-    val focus = remember { MutableInteractionSource() }
-    val focused by focus.collectIsFocusedAsState()
-    Row(Modifier.fillMaxWidth().height(Fib.d34), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(Fib.d21).background(Chrome.panel).background(swatchColor).border(1.dp, if (ok) Chrome.dim else invalid))
-        Spacer(Modifier.width(Fib.d8))
-        Label(name, Chrome.text, 12.sp, Modifier.weight(1f))
-        BasicTextField(
-            value = text, onValueChange = { if (it.length <= maxLen) onChange(it) }, singleLine = true, interactionSource = focus,
-            textStyle = TextStyle(color = Chrome.text, fontSize = 13.sp, fontFamily = mono),
-            cursorBrush = SolidColor(Chrome.green),
-            modifier = Modifier.width(Fib.d89 + Fib.d8).background(Chrome.panel)
-                .border(1.dp, if (!ok) invalid else if (focused) Chrome.green else Chrome.dim)
-                .padding(horizontal = Fib.d8, vertical = Fib.d5),
-        )
-    }
-}
-
-@Composable
-private fun Button(text: String, enabled: Boolean = true, strong: Boolean = false, width: androidx.compose.ui.unit.Dp? = null, onClick: () -> Unit) {
-    Box(
-        Modifier.width(width ?: if (text.length > 8) Fib.d144 else Fib.d89).height(Fib.d34 - Fib.d3)
-            .background(if (strong && enabled) Chrome.darkGreen else Chrome.panel)
-            .border(1.dp, if (enabled) Chrome.green else Chrome.dim)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) { Label(text, if (enabled) Chrome.text else Chrome.dim, 13.sp) }
 }
