@@ -43,6 +43,12 @@
 - Steps: `packageMsi`/`packageExe`, CI runs `build` + tests on Windows, dependency verification on.
 - Verify: `./gradlew packageExe` makes an installer that launches on a clean-ish profile; CI green.
 
+## Task 8: Tab colours, SVG icon, background watermark [x]
+- Files: `core/TabLook.kt` (TabLook, IconColor, TabShade), `core/Icons.kt` (IconRules, SvgCheck, IconGeometry, IconStore), `icons/IconRaster.kt` (Skia), `term/WatermarkGraphics.kt`, `colors/CustomizeScreen.kt` ("Tab" and "Icon" sections), `tabs/TabBar.kt`, tests `TabLookTest`, `IconTest`, `IconRasterTest`.
+- Steps: each tab has its own tab background and text colour (active as chosen with the green underline; inactive and hover derived by `TabShade`: darker toward black, hover lifted toward the text colour). Customize gets a Tab section (two hex fields) and an Icon section (Choose SVG... via native `FileDialog`, Remove icon, icon colour `#RRGGBB` or `#RRGGBBAA`, default `#6EE86A40`). The SVG is checked (.svg, 1 byte to 512 KB, well-formed XML with an svg root, no script, no external href or url(), Skia can draw it), copied to `%APPDATA%\Azoth\icons\<sha256>.svg` and only that name is saved. `TabLook` lives in `colors.json` and `history.json` (defaults when missing, so old files load). Icon on the left of the tab name (21 dp, opaque colour). Watermark: Skia rasterises the SVG to an alpha mask, tinted with the icon colour and its alpha, cached per size and colour; drawn square, 60% of the smaller side of the terminal panel, centered, behind the text (JediTerm fills the panel and every text run with its own background, so `WatermarkGraphics` draws the picture after the first full fill and skips later fills in exactly the default background colour).
+- Safety: Skia's SVG DOM draws only; it runs no scripts and fetches nothing (no resource provider is set). `SvgCheck` rejects scripts and external references anyway; DOCTYPE is allowed but external DTDs and entities are never loaded.
+- Verify: unit tests (shades, hex, file rules, geometry, store dedupe/cleanup, JSON round trip incl. old format, raster tint and aspect). Manual (done on a private APPDATA): tab colours live and applied, icon in the tab and watermark, 60% square at two window shapes, icon colour change, close, reopen from History, restart restore.
+
 ## Risks
 1. JediTerm look: Swing-based, less polished than native Compose; may need theming or a custom renderer later.
 2. ConPTY / pty4j: native DLLs ship inside the jar and are extracted at run time; check antivirus and jpackage bundling.

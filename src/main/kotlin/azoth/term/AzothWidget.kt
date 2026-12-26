@@ -1,6 +1,8 @@
 package azoth.term
 
 import azoth.core.Cell
+import azoth.core.IconGeometry
+import azoth.icons.IconRaster
 import azoth.core.ClickCursor
 import azoth.core.InterruptGuard
 import azoth.core.PromptLine
@@ -120,8 +122,25 @@ class AzothPanel(private val az: AzothSettings, private val buf: TerminalTextBuf
      * Only while the cursor block is showing (the unfocused hollow outline is untouched).
      */
     override fun paintComponent(g: java.awt.Graphics) {
-        super.paintComponent(g)
-        try { paintCursorGlyph(g as java.awt.Graphics2D) } catch (_: Exception) {}
+        val g2 = g as java.awt.Graphics2D
+        val img = watermarkImage(g2)
+        if (img == null) super.paintComponent(g)
+        else {
+            val sq = IconGeometry.centered(width, height)
+            super.paintComponent(WatermarkGraphics(g2, jc(az.background), width, height, { b -> b.drawImage(img, sq.x, sq.y, sq.size, sq.size, null); b.dispose() }))
+        }
+        try { paintCursorGlyph(g2) } catch (_: Exception) {}
+    }
+
+    /** The picture drawn behind the text, or null: big, centered, square, 60% of the smaller side, in the icon colour. */
+    @Volatile var watermark: Watermark? = null
+
+    private fun watermarkImage(g: java.awt.Graphics2D): java.awt.image.BufferedImage? {
+        val w = watermark ?: return null
+        val size = IconGeometry.squareSize(width, height)
+        if (size <= 0) return null
+        val px = Math.ceil(size * g.transform.scaleX.coerceAtLeast(1.0)).toInt()      // device pixels, so it stays sharp when scaled
+        return IconRaster.renderFile(w.file, px, w.argb)
     }
 
     private fun paintCursorGlyph(g: java.awt.Graphics2D) {
@@ -158,6 +177,12 @@ class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSett
         (terminalPanel as AzothPanel).applyColors(c)
         background = jc(azSettings.background)
         repaint()
+    }
+
+    /** Set or remove the background icon (call on the UI thread). */
+    fun applyWatermark(w: Watermark?) {
+        (terminalPanel as AzothPanel).watermark = w
+        terminalPanel.repaint()
     }
 
     /** Set by the owner: called when Enter is pressed after the shell ended. */

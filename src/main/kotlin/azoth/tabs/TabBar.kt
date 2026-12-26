@@ -46,7 +46,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberDialogState
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import azoth.colors.Hex
+import azoth.core.IconColor
+import azoth.core.TabLook
+import azoth.core.TabShade
+import azoth.icons.IconRaster
 import azoth.colors.Palette
 import azoth.colors.Palettes
 import azoth.core.TabState
@@ -97,16 +102,19 @@ fun TabBar(c: TabsController) {
 private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val hovered by src.collectIsHoveredAsState()
-    val bg = if (active) Chrome.panel else if (hovered) Chrome.hover else Chrome.black
+    val look = c.looks[t.id] ?: TabLook()
+    val bg = hexColor(if (active) look.tabBackground else if (hovered) TabShade.hoverBg(look) else TabShade.inactiveBg(look))
+    val textColor = hexColor(if (active) look.tabText else TabShade.inactiveText(look))
     Box(
         Modifier.width(if (t.pinned) Fib.d89 else Fib.d144).height(Fib.d34).hoverable(src).background(bg)
             .clickable { c.select(t.id) }
             .onClick(matcher = PointerMatcher.mouse(PointerButton.Secondary)) { c.select(t.id); onMenu() },
     ) {
         Row(Modifier.fillMaxWidth().height(Fib.d34).padding(horizontal = Fib.d8), verticalAlignment = Alignment.CenterVertically) {
+            TabIcon(look, c)
             if (t.pinned) Label("◆ ", color = Chrome.green, fontFamily = mono, fontSize = 11.sp)
             Label(
-                t.title, color = if (active) Chrome.text else Chrome.dim, fontFamily = mono, fontSize = 13.sp,
+                t.title, color = textColor, fontFamily = mono, fontSize = 13.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             if (!t.pinned) {
@@ -115,11 +123,24 @@ private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () 
                 Box(
                     Modifier.size(Fib.d21).hoverable(x).background(if (xh) Chrome.darkGreen else bg).clickable { c.requestClose(t.id) },
                     contentAlignment = Alignment.Center,
-                ) { Label("x", color = if (xh) Chrome.text else Chrome.dim, fontFamily = mono, fontSize = 13.sp) }
+                ) { Label("x", color = if (xh) Chrome.text else textColor, fontFamily = mono, fontSize = 13.sp) }
             }
         }
         if (active) Box(Modifier.fillMaxWidth().height(Fib.d2).background(Chrome.green).align(Alignment.BottomStart))
     }
+}
+
+private fun hexColor(hex: String): Color = Color((Hex.parse(hex) ?: 0) or (0xFF shl 24))
+
+/** The small icon on the left of the tab name: the tab's SVG in the icon colour, fully opaque, 21 dp. Nothing when the tab has no icon. */
+@Composable
+private fun TabIcon(look: TabLook, c: TabsController) {
+    val file = c.icons.path(look.icon) ?: return
+    val argb = IconColor.opaque(IconColor.parse(look.iconColor) ?: return)
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val px = Math.ceil(21 * density.toDouble()).toInt()
+    val bmp = remember(file, px, argb) { IconRaster.renderFile(file, px, argb)?.toComposeImageBitmap() } ?: return
+    androidx.compose.foundation.Image(bmp, contentDescription = null, modifier = Modifier.padding(end = Fib.d5).size(Fib.d21))
 }
 
 /**

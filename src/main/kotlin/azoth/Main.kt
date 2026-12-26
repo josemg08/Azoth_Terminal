@@ -46,10 +46,12 @@ fun main() = application {
             CustomizeScreen(
                 tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
                 initial = saved.colors,
+                initialLook = saved.look,
                 resetTo = Palettes.byName(saved.paletteName ?: saved.basedOn) ?: Palettes.azoth,
-                onPreview = { tabs.preview(id, it) },
-                onApply = { tabs.setColors(id, it); tabs.customizing = null },
-                onCancel = { tabs.customizing = null },
+                icons = tabs.icons,
+                onPreview = { c, look -> tabs.preview(id, c, look) },
+                onApply = { c, look -> tabs.setColors(id, c, look = look); tabs.customizing = null; tabs.cleanupIcons() },
+                onCancel = { tabs.customizing = null; tabs.cleanupIcons() },
             )
         }
         tabs.confirmClose?.let { id ->

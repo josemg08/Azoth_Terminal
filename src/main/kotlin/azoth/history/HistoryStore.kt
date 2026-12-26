@@ -9,12 +9,12 @@ import java.nio.file.StandardCopyOption
 
 /** [HistoryLog] in a JSON file (`%APPDATA%\Azoth\history.json`). A missing or damaged file means empty history. */
 class HistoryStore(private val file: Path) {
-    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
+    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
 
     fun load(): HistoryLog {
         val text = runCatching { Files.readString(file) }.getOrNull() ?: return HistoryLog()
         val log = runCatching { json.decodeFromString<HistoryLog>(text) }.getOrNull() ?: return HistoryLog()
-        return log.copy(entries = log.entries.filter { it.colors.isValid }.distinctBy { it.id }).capped()
+        return log.copy(entries = log.entries.filter { it.colors.isValid }.distinctBy { it.id }.map { it.copy(look = it.look.orDefault()) }).capped()
     }
 
     /** Writes through a temp file so a crash never leaves half a file. False when the disk refused (full, locked). */

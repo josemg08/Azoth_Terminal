@@ -1,5 +1,6 @@
 package azoth.colors
 
+import azoth.core.TabLook
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -12,14 +13,17 @@ import java.nio.file.StandardCopyOption
  * palette a customised set started from (what "Reset to palette" returns to).
  */
 @Serializable
-data class TabColors(val tabId: Int, val paletteName: String? = null, val basedOn: String? = null, val colors: TermColors)
+data class TabColors(
+    val tabId: Int, val paletteName: String? = null, val basedOn: String? = null, val colors: TermColors,
+    val look: TabLook = TabLook(),
+)
 
 @Serializable
 data class ColorFile(val tabs: List<TabColors> = emptyList())
 
 /** Colours per tab id, kept in a JSON file (`%APPDATA%\Azoth\colors.json`). A missing or damaged file means no saved colours. */
 class ColorStore(private val file: Path) {
-    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
+    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
     private val byId = LinkedHashMap<Int, TabColors>()
 
     init { load() }
@@ -29,6 +33,7 @@ class ColorStore(private val file: Path) {
 
     fun set(entry: TabColors) {
         require(entry.colors.isValid) { "colours must be 16 ANSI plus four #RRGGBB values" }
+        require(entry.look.isValid) { "tab look must be valid hex colours and a safe icon name" }
         byId[entry.tabId] = entry
         save()
     }
@@ -42,7 +47,7 @@ class ColorStore(private val file: Path) {
         byId.clear()
         val text = runCatching { Files.readString(file) }.getOrNull() ?: return
         val f = runCatching { json.decodeFromString<ColorFile>(text) }.getOrNull() ?: return
-        for (t in f.tabs) if (t.colors.isValid) byId[t.tabId] = t
+        for (t in f.tabs) if (t.colors.isValid) byId[t.tabId] = t.copy(look = t.look.orDefault())
     }
 
     private fun save() {

@@ -13,6 +13,7 @@ class TerminalTab(
     /** The shell's folder each time it reports one (EDT). */
     private val onCwd: (String) -> Unit = {},
     onTabKey: (KeyAction) -> Unit = {},
+    watermark: Watermark? = null,
 ) {
     /** The folder the shell is in now: what it last reported, else where it was started. */
     @Volatile var cwd: String = startDir
@@ -30,6 +31,7 @@ class TerminalTab(
             ttyConnector = current.connector
             commandRunning = { current.commandRunning() }
             this.onTabKey = onTabKey
+            (terminalPanel as AzothPanel).watermark = watermark
             start()
             onRestart = {
                 current.close()
@@ -52,6 +54,12 @@ class TerminalTab(
         colors = c
         if (javax.swing.SwingUtilities.isEventDispatchThread()) widget.applyColors(c)
         else javax.swing.SwingUtilities.invokeLater { widget.applyColors(c) }
+    }
+
+    /** Show or remove the background icon. Any thread. */
+    fun applyWatermark(w: Watermark?) {
+        if (javax.swing.SwingUtilities.isEventDispatchThread()) widget.applyWatermark(w)
+        else javax.swing.SwingUtilities.invokeLater { widget.applyWatermark(w) }
     }
 
     init {

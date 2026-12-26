@@ -20,9 +20,11 @@ data class HistoryEntry(
     val pinned: Boolean = false,
     val lastUsed: Long,
     val open: Boolean = false,
+    /** Tab bar colours and icon; older files have none, which means the default look. */
+    val look: TabLook = TabLook(),
 ) {
     /** The colours as [TabColors] for tab [tabId]. */
-    fun tabColors(tabId: Int) = TabColors(tabId, paletteName, basedOn, colors)
+    fun tabColors(tabId: Int) = TabColors(tabId, paletteName, basedOn, colors, look)
 }
 
 /** The whole saved history: [entries], plus the tab order and active tab of the last session. */
@@ -49,6 +51,9 @@ data class HistoryLog(
             order = openIds, active = activeId,
         )
     }
+
+    /** Icon files any entry still uses. */
+    fun iconNames(): Set<String> = entries.mapNotNull { it.look.icon }.toSet()
 
     /** Previous terminals for the panel: not open, newest first. */
     fun closedNewestFirst(): List<HistoryEntry> =

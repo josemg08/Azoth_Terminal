@@ -11,17 +11,21 @@ import azoth.colors.TabColors
 import azoth.colors.TermColors
 import azoth.core.HistoryEntry
 import azoth.core.HistoryLog
+import azoth.core.IconColor
+import azoth.core.IconStore
 import azoth.core.KeyAction
 import azoth.core.Reopen
 import azoth.core.RestorePlan
 import azoth.core.RestoreTab
 import azoth.core.StartDir
 import azoth.core.TabList
+import azoth.core.TabLook
 import azoth.core.TabState
 import azoth.core.TabTitle
 import azoth.history.HistoryStore
 import azoth.platform.ShellLauncher
 import azoth.term.TerminalTab
+import azoth.term.Watermark
 import java.io.File
 import java.util.UUID
 
@@ -33,6 +37,7 @@ class TabsController(
     private val shell: String = TabTitle.shellName(ShellLauncher.command()),
     private val store: ColorStore = ColorStore(ColorStore.defaultPath()),
     private val history: HistoryStore = HistoryStore(HistoryStore.defaultPath()),
+    val icons: IconStore = IconStore(IconStore.defaultDir()),
     private val exists: (String) -> Boolean = { File(it).isDirectory },
     private val now: () -> Long = System::currentTimeMillis,
     private val home: String = ShellLauncher.homeDir(),
@@ -53,6 +58,8 @@ class TabsController(
     )
         private set
     val terminals = mutableStateMapOf<Int, TerminalTab>()
+    /** The look each tab shows right now, including an unapplied preview from Customize (the tab bar reads this). What is saved is [colorsOf]. */
+    val looks = mutableStateMapOf<Int, TabLook>()
     val host = TabHost()
     /** Pinned tab waiting for the confirm dialog. */
     var confirmClose by mutableStateOf<Int?>(null)
@@ -75,6 +82,7 @@ class TabsController(
     init {
         store.retainOnly(emptySet())     // tab ids restart each run; colours come back from the history
         apply(list)
+        cleanupIcons()
     }
 
     private fun apply(new: TabList) {
@@ -87,6 +95,7 @@ class TabsController(
             terminals.remove(t.id)?.let { host.remove(t.id, it); it.close() }
             entryIds.remove(t.id)
             store.remove(t.id)
+            looks.remove(t.id)
             if (customizing == t.id) customizing = null
         }
         sync()
@@ -97,8 +106,11 @@ class TabsController(
         val dir = spec?.dir ?: home
         entryIds[id] = spec?.entry?.id ?: UUID.randomUUID().toString()
         if (spec != null) store.set(spec.entry.tabColors(id)) else store.remove(id)
+        val look = spec?.entry?.look ?: TabLook()
+        looks[id] = look
         terminals[id] = TerminalTab(
             colors = spec?.entry?.colors ?: Palettes.azoth.colors,
+            watermark = watermarkOf(look),
             startDir = dir,
             onCwd = { d -> if (list.tabs.any { it.id == id }) { list = list.rename(id, TabTitle.from(d, shell)); sync() } },
             onTabKey = { a -> when (a) {
@@ -115,7 +127,7 @@ class TabsController(
     private fun entryFor(id: Int, t: TabState, open: Boolean, lastUsed: Long): HistoryEntry {
         val c = colorsOf(id)
         val cwd = terminals[id]?.cwd ?: home
-        return HistoryEntry(entryIds.getValue(id), TabTitle.from(cwd, shell), cwd, c.colors, c.paletteName, c.basedOn, t.pinned, lastUsed, open)
+        return HistoryEntry(entryIds.getValue(id), TabTitle.from(cwd, shell), cwd, c.colors, c.paletteName, c.basedOn, t.pinned, lastUsed, open, c.look)
     }
 
     private fun record(id: Int, t: TabState, open: Boolean, lastUsed: Long) { log = log.upsert(entryFor(id, t, open, lastUsed)) }
@@ -159,7 +171,7 @@ class TabsController(
         apply(if (e.pinned) added.pin(id) else added)
     }
 
-    fun confirmClear() { clearAsk = false; log = log.clearClosed(); sync() }
+    fun confirmClear() { clearAsk = false; log = log.clearClosed(); sync(); cleanupIcons() }
 
     fun newTab() = apply(list.add(TabTitle.from(home, shell)))
     fun select(id: Int) = apply(list.select(id))
@@ -176,17 +188,38 @@ class TabsController(
     /** Pick a built-in palette: applied live and saved. */
     fun setPalette(id: Int, p: Palette) = setColors(id, p.colors, p.name)
 
-    /** Show colours without saving (live preview while customizing). */
-    fun preview(id: Int, c: TermColors) { terminals[id]?.applyColors(c) }
+    /** Show colours and look without saving (live preview while customizing). The saved ones stay in [colorsOf]. */
+    fun preview(id: Int, c: TermColors, look: TabLook = colorsOf(id).look) {
+        terminals[id]?.applyColors(c)
+        showLook(id, look)
+    }
+
+    private fun showLook(id: Int, look: TabLook) {
+        if (id !in terminals) return
+        looks[id] = look
+        terminals[id]?.applyWatermark(watermarkOf(look))
+    }
+
+    private fun watermarkOf(look: TabLook): Watermark? {
+        val file = icons.path(look.icon) ?: return null
+        return Watermark(file, IconColor.parse(look.iconColor) ?: return null)
+    }
+
+    /** Delete icon files nothing uses: not in the history, not in a tab's saved or live look. Safe while no Customize window is choosing one. */
+    fun cleanupIcons() {
+        val keep = log.iconNames() + store.all().mapNotNull { it.look.icon } + looks.values.mapNotNull { it.icon }
+        runCatching { icons.cleanup(keep) }
+    }
 
     /** Apply and save [c] for the tab. A set equal to a built-in palette is saved under its name; otherwise it remembers its base. */
-    fun setColors(id: Int, c: TermColors, name: String? = null) {
-        if (id !in terminals || !c.isValid) return
+    fun setColors(id: Int, c: TermColors, name: String? = null, look: TabLook = colorsOf(id).look) {
+        if (id !in terminals || !c.isValid || !look.isValid) return
         val builtIn = Palettes.byName(name)?.takeIf { it.colors.sameAs(c) } ?: Palettes.matching(c)
         val before = colorsOf(id)
         val base = builtIn?.name ?: before.paletteName ?: before.basedOn
-        store.set(TabColors(id, builtIn?.name, if (builtIn == null) base else null, c))
+        store.set(TabColors(id, builtIn?.name, if (builtIn == null) base else null, c, look))
         terminals[id]?.applyColors(c)
+        showLook(id, look)
         sync()
     }
 

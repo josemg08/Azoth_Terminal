@@ -10,7 +10,7 @@ Native terminal for Claude Code: tabs, colours, history.
 
 ## Docs
 - `docs/spec.md`: v1 feature checklist.
-- `docs/plan.md`: 7 tasks, risks, what needs approval to install.
+- `docs/plan.md`: 8 tasks, risks, what needs approval to install.
 
 ## Supply chain
 Exact version pins, Gradle dependency verification and lockfile, few dependencies, no install-time scripts.
