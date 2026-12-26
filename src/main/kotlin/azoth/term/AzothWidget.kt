@@ -226,27 +226,22 @@ class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSett
         val panel = terminalPanel as AzothPanel
         val click = object : MouseAdapter() {
             private var pressed: java.awt.Point? = null
-            private fun desc(tag: String, e: MouseEvent) =
-                "$tag x=${e.x} y=${e.y} btn=${e.button} clicks=${e.clickCount} mods=${e.modifiersEx} sel=${panel.selection != null} src=${e.source.javaClass.simpleName}"
             override fun mousePressed(e: MouseEvent) {
-                MouseLog.log(desc("pressed", e))
                 pressed = if (SwingUtilities.isLeftMouseButton(e)) e.point else null
             }
-            override fun mouseClicked(e: MouseEvent) { MouseLog.log(desc("clicked", e)) }
             override fun mouseReleased(e: MouseEvent) {
-                MouseLog.log(desc("released", e))
                 panel.clampSelection() // nothing after the end of the text stays selected
-                val p = pressed ?: return MouseLog.log("  skip: no left press recorded")
+                val p = pressed ?: return
                 pressed = null
-                if (!SwingUtilities.isLeftMouseButton(e)) return MouseLog.log("  skip: not left button")
-                if (e.clickCount != 1) return MouseLog.log("  skip: double/triple click selects a word or line")
+                if (!SwingUtilities.isLeftMouseButton(e)) return
+                if (e.clickCount != 1) return
                 val plain = e.modifiersEx and (InputEvent.SHIFT_DOWN_MASK or InputEvent.CTRL_DOWN_MASK or InputEvent.ALT_DOWN_MASK) == 0
-                if (!plain) return MouseLog.log("  skip: modifier held")
+                if (!plain) return
                 val scale = panel.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0
-                if (!ClickCursor.isPlainClick(p.x, p.y, e.x, e.y, scale)) return MouseLog.log("  skip: drag (press ${p.x},${p.y} scale $scale)")
+                if (!ClickCursor.isPlainClick(p.x, p.y, e.x, e.y, scale)) return
                 // A click is not a selection: drop any zero-length selection JediTerm started on press.
                 panel.selection?.let { sel ->
-                    if (sel.start == sel.end) { MouseLog.log("  cleared zero-length selection"); panel.dropSelection() }
+                    if (sel.start == sel.end) panel.dropSelection()
                 }
                 moveCursorTo(panel, e.x, e.y)
             }
@@ -285,9 +280,9 @@ class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSett
 
     private fun moveCursorTo(panel: AzothPanel, x: Int, y: Int) {
         val buf = terminalTextBuffer
-        if (buf.isUsingAlternateBuffer) return MouseLog.log("  skip: alternate buffer")
-        if (panel.verticalScrollModel.value != 0) return MouseLog.log("  skip: scrolled back (${panel.verticalScrollModel.value})")
-        if (panel.cellWidth <= 0 || panel.cellHeight <= 0) return MouseLog.log("  skip: no cell size")
+        if (buf.isUsingAlternateBuffer) return
+        if (panel.verticalScrollModel.value != 0) return
+        if (panel.cellWidth <= 0 || panel.cellHeight <= 0) return
         val cols = buf.width
         val rows = buf.height
         val clickRow = y / panel.cellHeight
@@ -305,12 +300,9 @@ class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSett
                     val start = if (r > block.first && join(r - 1) == ClickCursor.Join.NEWLINE) ClickCursor.continuationWidth(t) else 0
                     ClickCursor.RowInfo(start, maxOf(t.length, if (r == cursorRow) cursorCol else 0), if (r == block.last) ClickCursor.Join.NONE else join(r))
                 }
-                MouseLog.log("  block=$block info=$info")
                 ClickCursor.keys(clickRow, clickCol, cursorRow, cursorCol, cols, block, info)
             } finally { unlock() }
         }
-        MouseLog.log("  cell=${panel.cellWidth}x${panel.cellHeight} click=$clickRow,$clickCol cursor=$cursorRow,$cursorCol cols=$cols rows=$rows -> " +
-            if (keys == null) "no move" else "${keys.length / 3} x ${if (keys.startsWith(ClickCursor.LEFT)) "Left" else "Right"} (${keys.length} chars)")
         if (keys == null || !ClickCursor.isArrowsOnly(keys)) return
         ttyConnector?.write(keys)
     }
