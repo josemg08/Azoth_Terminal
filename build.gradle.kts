@@ -7,6 +7,9 @@ plugins {
     alias(libs.plugins.compose)
 }
 
+// Single source of the app version. Release tag must be "v" + this (see scripts/check-version.ps1).
+version = "1.0.0"
+
 kotlin { jvmToolchain(25) }
 
 dependencies {
@@ -27,7 +30,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Azoth"
-            packageVersion = "1.0.0"
+            packageVersion = project.version.toString() // Windows needs MAJOR.MINOR.BUILD
             windows { iconFile.set(project.file("src/main/resources/icons/azoth.ico")) }
         }
     }

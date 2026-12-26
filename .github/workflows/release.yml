@@ -1,0 +1,68 @@
+name: Release
+
+# Runs when a version tag is pushed, e.g. v1.0.0
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check tag matches the version in build.gradle.kts
+        id: ver
+        shell: pwsh
+        run: |
+          $v = ./scripts/check-version.ps1 $env:GITHUB_REF_NAME
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build, test, package
+        run: ./gradlew.bat build createDistributable packageMsi --no-daemon
+      - name: Collect release files
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Compress-Archive -Path build/compose/binaries/main/app/Azoth -DestinationPath "dist/Azoth-$env:VERSION-windows-portable.zip"
+          $msi = Get-ChildItem build/compose/binaries/main/msi -Filter *.msi | Select-Object -First 1
+          Copy-Item $msi.FullName "dist/Azoth-$env:VERSION-windows.msi"
+          Get-ChildItem dist | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($_.Name)"
+          } | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: dist
+          retention-days: 14
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Azoth ${GITHUB_REF_NAME#v}" \
+            --generate-notes --verify-tag
