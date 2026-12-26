@@ -1,11 +1,14 @@
 package azoth.term
 
 import azoth.colors.AzothSettings
+import azoth.colors.Palettes
+import azoth.colors.TermColors
 import azoth.core.KeyAction
 import azoth.platform.ShellLauncher
 
 /** One tab's terminal: its own shell (pty4j) and its own JediTerm widget. Lives until [close], visible or not. */
 class TerminalTab(
+    colors: TermColors = Palettes.azoth.colors,
     private val newSession: () -> TerminalSession = { TerminalSession(ShellLauncher.command(), ShellLauncher.homeDir()) },
     onTitle: (String?) -> Unit = {},
     onTabKey: (KeyAction) -> Unit = {},
@@ -16,7 +19,7 @@ class TerminalTab(
 
     val widget: AzothWidget = run {
         installDarkSwing()
-        AzothWidget(AzothSettings()).apply {
+        AzothWidget(AzothSettings(colors)).apply {
             ttyConnector = current.connector
             commandRunning = { current.commandRunning() }
             this.onTabKey = onTabKey
@@ -32,6 +35,17 @@ class TerminalTab(
                 start()
             }
         }
+    }
+
+    /** The colours this terminal shows right now. */
+    var colors: TermColors = colors
+        private set
+
+    /** Show [c] live, including text already on screen. Any thread. */
+    fun applyColors(c: TermColors) {
+        colors = c
+        if (javax.swing.SwingUtilities.isEventDispatchThread()) widget.applyColors(c)
+        else javax.swing.SwingUtilities.invokeLater { widget.applyColors(c) }
     }
 
     init {

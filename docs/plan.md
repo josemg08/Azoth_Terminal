@@ -26,7 +26,7 @@
 - Steps: tab list state, new/close, pin (no close button, confirm dialog, sorted left), right-click menu (Pin/Unpin, Change colors, Close).
 - Verify: tests for pin ordering and close-confirm rule; manual: open 3 tabs, pin one, it moves left and asks before closing.
 
-## Task 5: Colours
+## Task 5: Colours [x]
 - Files: `colors/Palette.kt`, `colors/Palettes.kt`, `colors/CustomizeScreen.kt`, `colors/ColorStore.kt` (JSON in `%APPDATA%\Azoth\colors.json`), `ColorStoreTest.kt`
 - Steps: built-in terminal palettes in `colors/Palettes.kt` (Campbell, One Half Dark, Tango Dark, Solarized Dark, Gruvbox Dark, Dracula, Nord, Monokai, Vintage, Azoth default; each = background, foreground, cursor, selection, 16 ANSI colours; check each value against the scheme's official source before use), customize (background, text, 16-colour palette), apply live, save per tab id. Sizes use a `Fib` helper (`ui/Fib.kt`: 2,3,5,8,13,21,34,55 dp) for spacing, padding and tab height; no Material colour roles.
 - Verify: round-trip JSON test; manual: change colours, restart, same colours return.

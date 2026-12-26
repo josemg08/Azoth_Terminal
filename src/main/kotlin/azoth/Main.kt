@@ -13,6 +13,8 @@ import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.res.useResource
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import azoth.colors.CustomizeScreen
+import azoth.colors.Palettes
 import azoth.platform.WindowTheme
 import azoth.tabs.ConfirmCloseDialog
 import azoth.tabs.TabBar
@@ -34,6 +36,17 @@ fun main() = application {
         Column(Modifier.fillMaxSize().background(Color.Black)) {
             TabBar(tabs)
             TabHostView(tabs.host, tabs.terminals, tabs.list.activeId)
+        }
+        tabs.customizing?.let { id ->
+            val saved = tabs.colorsOf(id)
+            CustomizeScreen(
+                tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
+                initial = saved.colors,
+                resetTo = Palettes.byName(saved.paletteName ?: saved.basedOn) ?: Palettes.azoth,
+                onPreview = { tabs.preview(id, it) },
+                onApply = { tabs.setColors(id, it); tabs.customizing = null },
+                onCancel = { tabs.customizing = null },
+            )
         }
         tabs.confirmClose?.let { id ->
             ConfirmCloseDialog(

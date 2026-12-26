@@ -9,7 +9,8 @@ import azoth.core.ShellState
 import azoth.core.KeyAction
 import azoth.core.KeyChord
 import azoth.core.KeyPolicy
-import azoth.colors.AzothPalette
+import azoth.colors.AzothSettings
+import azoth.colors.TermColors
 import com.jediterm.terminal.TerminalColor
 import com.jediterm.terminal.TextStyle
 import com.jediterm.terminal.emulator.mouse.MouseMode
@@ -34,15 +35,26 @@ import javax.swing.SwingUtilities
  */
 private fun jc(c: com.jediterm.core.Color) = Color(c.red, c.green, c.blue)
 
-private class CursorStyleState(private val real: StyleState) : StyleState() {
-    private val cursorStyle = TextStyle(TerminalColor(AzothPalette.cursor), TerminalColor(AzothPalette.background))
-    override fun getCurrent(): TextStyle = cursorStyle
+private class CursorStyleState(private val real: StyleState, private val colors: () -> AzothSettings) : StyleState() {
+    override fun getCurrent(): TextStyle = colors().let { TextStyle(TerminalColor(it.cursor), TerminalColor(it.background)) }
     override fun getDefaultForeground(): TerminalColor = real.defaultForeground
     override fun getDefaultBackground(): TerminalColor = real.defaultBackground
 }
 
 /** Terminal panel that exposes the cell size and whether the app asked for mouse reporting. */
-class AzothPanel(s: SettingsProvider, private val buf: TerminalTextBuffer, st: StyleState) : TerminalPanel(s, buf, st) {
+class AzothPanel(private val az: AzothSettings, private val buf: TerminalTextBuffer, private val realStyle: StyleState) :
+    TerminalPanel(az, buf, CursorStyleState(realStyle) { az }) {
+    /** Show [c] now: new default text style, fresh colour caches, repaint (text already on screen is redrawn). */
+    fun applyColors(c: TermColors) {
+        az.colors = c
+        realStyle.setDefaultStyle(TextStyle(TerminalColor(az.foreground), TerminalColor(az.background)))
+        runCatching {
+            TerminalPanel::class.java.getDeclaredMethod("resetColorCache").apply { isAccessible = true }.invoke(this)
+        }
+        background = jc(az.background)
+        repaint()
+    }
+
     @Volatile var mouseReporting = false
     override fun terminalMouseModeSet(mode: MouseMode) {
         mouseReporting = mode != MouseMode.MOUSE_REPORTING_NONE
@@ -125,13 +137,13 @@ class AzothPanel(s: SettingsProvider, private val buf: TerminalTextBuffer, st: S
         val (ch, cell) = try { buf.getStyledCharAt(col, row) } finally { buf.unlock() }
         val x = col * myCharSize.width + getInsetX()
         val y = row * myCharSize.height
-        g.color = jc(AzothPalette.cursor)
+        g.color = jc(az.cursor)
         g.fillRect(x, y, myCharSize.width, myCharSize.height)
         if (ch == ' ' || ch.code < 32) return
         val style = cell ?: TextStyle(null, null)
         g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
         g.font = getFontToDisplay(charArrayOf(ch), 0, 1, style)
-        g.color = jc(AzothPalette.background)
+        g.color = jc(az.background)
         g.drawString(ch.toString(), x, y + myCharSize.height - g.fontMetrics.descent)
     }
 
@@ -140,7 +152,14 @@ class AzothPanel(s: SettingsProvider, private val buf: TerminalTextBuffer, st: S
 }
 
 /** JediTerm widget with a dark scrollbar and click-to-cursor at the prompt. */
-class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
+class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSettings) {
+    /** Change this terminal's colours live (call on the UI thread). */
+    fun applyColors(c: TermColors) {
+        (terminalPanel as AzothPanel).applyColors(c)
+        background = jc(azSettings.background)
+        repaint()
+    }
+
     /** Set by the owner: called when Enter is pressed after the shell ended. */
     var onRestart: (() -> Unit)? = null
     @Volatile var shellEnded = false
@@ -178,7 +197,7 @@ class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
     }
 
     init {
-        background = Color(0, 0, 0)
+        background = jc(azSettings.background)
         val panel = terminalPanel as AzothPanel
         val click = object : MouseAdapter() {
             private var pressed: java.awt.Point? = null
@@ -235,7 +254,7 @@ class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
     }
 
     override fun createTerminalPanel(s: SettingsProvider, st: StyleState, b: TerminalTextBuffer): TerminalPanel =
-        AzothPanel(s, b, CursorStyleState(st))
+        AzothPanel(s as AzothSettings, b, st)
 
     override fun createScrollBar(): JScrollBar = darkScrollBar()
 

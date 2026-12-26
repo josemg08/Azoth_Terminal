@@ -46,6 +46,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberDialogState
+import azoth.colors.Hex
+import azoth.colors.Palette
+import azoth.colors.Palettes
 import azoth.core.TabState
 import azoth.ui.Chrome
 import azoth.ui.Fib
@@ -57,6 +60,7 @@ private val mono = FontFamily.Monospace
 fun TabBar(c: TabsController) {
     var menuFor by remember { mutableStateOf<Int?>(null) }
     var menuAt by remember { mutableStateOf(java.awt.Point()) }
+    var paletteFor by remember { mutableStateOf<Int?>(null) }
     Row(
         Modifier.fillMaxWidth().height(Fib.d34).background(Chrome.black),
         verticalAlignment = Alignment.CenterVertically,
@@ -65,7 +69,8 @@ fun TabBar(c: TabsController) {
             for (t in c.list.tabs) {
                 Box {
                     TabCell(t, active = t.id == c.list.activeId, c = c, onMenu = { menuAt = java.awt.MouseInfo.getPointerInfo().location; menuFor = t.id })
-                    if (menuFor == t.id) TabMenu(t, menuAt, c, onDismiss = { menuFor = null })
+                    if (menuFor == t.id) TabMenu(t, menuAt, c, onDismiss = { menuFor = null }, onColors = { paletteFor = t.id })
+                    if (paletteFor == t.id) PaletteMenu(t, menuAt, c, onDismiss = { paletteFor = null })
                 }
             }
         }
@@ -114,7 +119,7 @@ private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () 
  * under the terminal panel (a heavyweight Swing component). Closes when it loses focus or on Escape.
  */
 @Composable
-private fun TabMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismiss: () -> Unit) {
+private fun TabMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismiss: () -> Unit, onColors: () -> Unit) {
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     DialogWindow(
         onCloseRequest = onDismiss,
@@ -131,8 +136,55 @@ private fun TabMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismis
                 .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { onDismiss(); true } else false },
         ) {
             MenuItem(if (t.pinned) "Unpin tab" else "Pin tab") { onDismiss(); if (t.pinned) c.unpin(t.id) else c.pin(t.id) }
-            MenuItem("Change colors", enabled = false) {}
+            MenuItem("Change colors") { onDismiss(); onColors() }
             MenuItem("Close tab") { onDismiss(); c.requestClose(t.id) }
+        }
+    }
+}
+
+/** "Change colors": the built-in palettes with a small preview each, then Customize. Its own window, like the tab menu. */
+@Composable
+private fun PaletteMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismiss: () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val current = c.colorsOf(t.id).paletteName
+    DialogWindow(
+        onCloseRequest = onDismiss,
+        state = rememberDialogState(position = WindowPosition((at.x / density).dp, (at.y / density).dp), width = Fib.d233 + Fib.d89, height = Fib.d233 + Fib.d89 + Fib.d34 + Fib.d8),
+        title = "Azoth colors", undecorated = true, resizable = false,
+    ) {
+        DisposableEffect(window) {
+            val l = object : java.awt.event.WindowAdapter() { override fun windowLostFocus(e: java.awt.event.WindowEvent) { onDismiss() } }
+            window.addWindowFocusListener(l)
+            onDispose { window.removeWindowFocusListener(l) }
+        }
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxSize().background(Chrome.black).border(1.dp, Chrome.green).padding(vertical = Fib.d3)
+                .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { onDismiss(); true } else false },
+        ) {
+            for (p in Palettes.all) PaletteRow(p, selected = p.name == current) { onDismiss(); c.setPalette(t.id, p) }
+            MenuItem("Customize...") { onDismiss(); c.customizing = t.id }
+        }
+    }
+}
+
+@Composable
+private fun PaletteRow(p: Palette, selected: Boolean, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val hovered by src.collectIsHoveredAsState()
+    fun col(hex: String) = Color(((Hex.parse(hex) ?: 0) or (0xFF shl 24)))
+    Row(
+        Modifier.fillMaxWidth().height(Fib.d34 - Fib.d3).hoverable(src)
+            .background(if (hovered) Chrome.darkGreen else Chrome.black).clickable(onClick = onClick).padding(horizontal = Fib.d13),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Label(if (selected) "● " else "  ", Chrome.green, 13.sp)
+        Label(p.name, Chrome.text, 13.sp, Modifier.weight(1f), fontFamily = mono)
+        Row(
+            Modifier.width(Fib.d89 + Fib.d13).height(Fib.d21).background(col(p.colors.background)).border(1.dp, Chrome.dim).padding(horizontal = Fib.d5),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Label("Ab", col(p.colors.foreground), 12.sp, Modifier.weight(1f))
+            for (i in 1..6) Box(Modifier.padding(start = Fib.d2).size(Fib.d8).background(col(p.colors.ansi[i])))
         }
     }
 }
