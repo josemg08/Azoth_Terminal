@@ -50,11 +50,12 @@ import azoth.platform.WindowTheme
 import azoth.tabs.Label
 import azoth.ui.Chrome
 import azoth.ui.Fib
+import azoth.ui.hexColor
 
 private val mono = FontFamily.Monospace
 private val invalid = Color(0xE7, 0x48, 0x56) // terminal bright red
 
-private fun swatch(hex: String): Color = Hex.parse(hex)?.let { Color(it or (0xFF shl 24)) } ?: Color.Transparent
+private fun swatch(hex: String): Color = hexColor(hex, Color.Transparent)
 private fun swatchArgb(text: String): Color = IconColor.parse(text)?.let { Color(it) } ?: Color.Transparent
 
 /** The native file dialog (Windows draws it in the system theme, so it may look light), filtered to .svg. */

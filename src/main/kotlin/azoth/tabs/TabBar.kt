@@ -47,7 +47,7 @@ import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberDialogState
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import azoth.colors.Hex
+import azoth.ui.hexColor
 import azoth.core.IconColor
 import azoth.core.TabLook
 import azoth.core.TabShade
@@ -130,8 +130,6 @@ private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () 
     }
 }
 
-private fun hexColor(hex: String): Color = Color((Hex.parse(hex) ?: 0) or (0xFF shl 24))
-
 /** The small icon on the left of the tab name: the tab's SVG in the icon colour, fully opaque, 21 dp. Nothing when the tab has no icon. */
 @Composable
 private fun TabIcon(look: TabLook, c: TabsController) {
@@ -143,56 +141,21 @@ private fun TabIcon(look: TabLook, c: TabsController) {
     androidx.compose.foundation.Image(bmp, contentDescription = null, modifier = Modifier.padding(end = Fib.d5).size(Fib.d21))
 }
 
-/**
- * The right-click menu is its own undecorated window at the pointer: a popup drawn inside the main window would sit
- * under the terminal panel (a heavyweight Swing component). Closes when it loses focus or on Escape.
- */
 @Composable
-private fun TabMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismiss: () -> Unit, onColors: () -> Unit) {
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
-    DialogWindow(
-        onCloseRequest = onDismiss,
-        state = rememberDialogState(position = WindowPosition((at.x / density).dp, (at.y / density).dp), width = Fib.d233, height = Fib.d89 + Fib.d13 + Fib.d3),
-        title = "Azoth menu", undecorated = true, resizable = false,
-    ) {
-        DisposableEffect(window) {
-            val l = object : java.awt.event.WindowAdapter() { override fun windowLostFocus(e: java.awt.event.WindowEvent) { onDismiss() } }
-            window.addWindowFocusListener(l)
-            onDispose { window.removeWindowFocusListener(l) }
-        }
-        androidx.compose.foundation.layout.Column(
-            Modifier.fillMaxSize().background(Chrome.black).border(1.dp, Chrome.green).padding(vertical = Fib.d3)
-                .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { onDismiss(); true } else false },
-        ) {
-            MenuItem(if (t.pinned) "Unpin tab" else "Pin tab") { onDismiss(); if (t.pinned) c.unpin(t.id) else c.pin(t.id) }
-            MenuItem("Change colors") { onDismiss(); onColors() }
-            MenuItem("Close tab") { onDismiss(); c.requestClose(t.id) }
-        }
+private fun TabMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismiss: () -> Unit, onColors: () -> Unit) =
+    PopupMenu(at, Fib.d233, Fib.d89 + Fib.d13 + Fib.d3, "Azoth menu", onDismiss) {
+        MenuItem(if (t.pinned) "Unpin tab" else "Pin tab") { onDismiss(); if (t.pinned) c.unpin(t.id) else c.pin(t.id) }
+        MenuItem("Change colors") { onDismiss(); onColors() }
+        MenuItem("Close tab") { onDismiss(); c.requestClose(t.id) }
     }
-}
 
-/** "Change colors": the built-in palettes with a small preview each, then Customize. Its own window, like the tab menu. */
+/** "Change colors": the built-in palettes with a small preview each, then Customize. */
 @Composable
 private fun PaletteMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismiss: () -> Unit) {
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
     val current = c.colorsOf(t.id).paletteName
-    DialogWindow(
-        onCloseRequest = onDismiss,
-        state = rememberDialogState(position = WindowPosition((at.x / density).dp, (at.y / density).dp), width = Fib.d233 + Fib.d89, height = Fib.d233 + Fib.d89 + Fib.d34 + Fib.d8),
-        title = "Azoth colors", undecorated = true, resizable = false,
-    ) {
-        DisposableEffect(window) {
-            val l = object : java.awt.event.WindowAdapter() { override fun windowLostFocus(e: java.awt.event.WindowEvent) { onDismiss() } }
-            window.addWindowFocusListener(l)
-            onDispose { window.removeWindowFocusListener(l) }
-        }
-        androidx.compose.foundation.layout.Column(
-            Modifier.fillMaxSize().background(Chrome.black).border(1.dp, Chrome.green).padding(vertical = Fib.d3)
-                .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { onDismiss(); true } else false },
-        ) {
-            for (p in Palettes.all) PaletteRow(p, selected = p.name == current) { onDismiss(); c.setPalette(t.id, p) }
-            MenuItem("Customize...") { onDismiss(); c.customizing = t.id }
-        }
+    PopupMenu(at, Fib.d233 + Fib.d89, Fib.d233 + Fib.d89 + Fib.d34 + Fib.d8, "Azoth colors", onDismiss) {
+        for (p in Palettes.all) PaletteRow(p, selected = p.name == current) { onDismiss(); c.setPalette(t.id, p) }
+        MenuItem("Customize...") { onDismiss(); c.customizing = t.id }
     }
 }
 
@@ -200,7 +163,6 @@ private fun PaletteMenu(t: TabState, at: java.awt.Point, c: TabsController, onDi
 private fun PaletteRow(p: Palette, selected: Boolean, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val hovered by src.collectIsHoveredAsState()
-    fun col(hex: String) = Color(((Hex.parse(hex) ?: 0) or (0xFF shl 24)))
     Row(
         Modifier.fillMaxWidth().height(Fib.d34 - Fib.d3).hoverable(src)
             .background(if (hovered) Chrome.darkGreen else Chrome.black).clickable(onClick = onClick).padding(horizontal = Fib.d13),
@@ -209,11 +171,11 @@ private fun PaletteRow(p: Palette, selected: Boolean, onClick: () -> Unit) {
         Label(if (selected) "● " else "  ", Chrome.green, 13.sp)
         Label(p.name, Chrome.text, 13.sp, Modifier.weight(1f), fontFamily = mono)
         Row(
-            Modifier.width(Fib.d89 + Fib.d13).height(Fib.d21).background(col(p.colors.background)).border(1.dp, Chrome.dim).padding(horizontal = Fib.d5),
+            Modifier.width(Fib.d89 + Fib.d13).height(Fib.d21).background(hexColor(p.colors.background)).border(1.dp, Chrome.dim).padding(horizontal = Fib.d5),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Label("Ab", col(p.colors.foreground), 12.sp, Modifier.weight(1f))
-            for (i in 1..6) Box(Modifier.padding(start = Fib.d2).size(Fib.d8).background(col(p.colors.ansi[i])))
+            Label("Ab", hexColor(p.colors.foreground), 12.sp, Modifier.weight(1f))
+            for (i in 1..6) Box(Modifier.padding(start = Fib.d2).size(Fib.d8).background(hexColor(p.colors.ansi[i])))
         }
     }
 }

@@ -36,13 +36,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberDialogState
-import azoth.colors.Hex
+import azoth.ui.hexColor
 import azoth.core.HistoryEntry
 import azoth.core.TimeAgo
 import azoth.ui.Chrome
 import azoth.ui.Fib
 
-private fun col(hex: String) = Color((Hex.parse(hex) ?: 0) or (0xFF shl 24))
 
 /**
  * Previous terminals, newest first. Its own window (like the tab menu), centred over [owner]. The questions it leads
@@ -127,12 +126,12 @@ private fun HistoryRow(e: HistoryEntry, now: Long, onClick: () -> Unit) {
 private fun Swatch(e: HistoryEntry) {
     val c = e.colors
     Column(
-        Modifier.width(Fib.d55).height(Fib.d34).background(col(c.background)).border(1.dp, Chrome.dim).padding(horizontal = Fib.d5, vertical = Fib.d3),
+        Modifier.width(Fib.d55).height(Fib.d34).background(hexColor(c.background)).border(1.dp, Chrome.dim).padding(horizontal = Fib.d5, vertical = Fib.d3),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Label("Ab", col(c.foreground), 12.sp)
+        Label("Ab", hexColor(c.foreground), 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(Fib.d2)) {
-            for (i in 1..6) Box(Modifier.size(Fib.d5 + 1.dp).background(col(c.ansi[i])))
+            for (i in 1..6) Box(Modifier.size(Fib.d5 + 1.dp).background(hexColor(c.ansi[i])))
         }
     }
 }
