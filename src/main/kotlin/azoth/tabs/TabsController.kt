@@ -9,18 +9,48 @@ import azoth.colors.Palette
 import azoth.colors.Palettes
 import azoth.colors.TabColors
 import azoth.colors.TermColors
+import azoth.core.HistoryEntry
+import azoth.core.HistoryLog
 import azoth.core.KeyAction
+import azoth.core.Reopen
+import azoth.core.RestorePlan
+import azoth.core.RestoreTab
+import azoth.core.StartDir
 import azoth.core.TabList
+import azoth.core.TabState
 import azoth.core.TabTitle
+import azoth.history.HistoryStore
 import azoth.platform.ShellLauncher
 import azoth.term.TerminalTab
+import java.io.File
+import java.util.UUID
 
-/** Glue between the pure [TabList] and the live terminals: starts a shell for each new id, ends it for each closed id. */
+/**
+ * Glue between the pure [TabList] and the live terminals: starts a shell for each new id, ends it for each closed id,
+ * and keeps the saved history ([HistoryLog]) and the tabs that were open when the app ends.
+ */
 class TabsController(
     private val shell: String = TabTitle.shellName(ShellLauncher.command()),
     private val store: ColorStore = ColorStore(ColorStore.defaultPath()),
+    private val history: HistoryStore = HistoryStore(HistoryStore.defaultPath()),
+    private val exists: (String) -> Boolean = { File(it).isDirectory },
+    private val now: () -> Long = System::currentTimeMillis,
+    private val home: String = ShellLauncher.homeDir(),
 ) {
-    var list by mutableStateOf(TabList.first(shell))
+    private var log: HistoryLog = history.load()
+    private var saved: HistoryLog = log
+
+    /** Tabs to bring back from the last run (the restore plan), by the tab id they will get. */
+    private val specs = mutableMapOf<Int, RestoreTab>()
+    private val entryIds = mutableMapOf<Int, String>()
+    private val plan: RestorePlan? = RestorePlan.of(log, exists, home)
+
+    var list by mutableStateOf(
+        plan?.let { p ->
+            p.tabs.forEachIndexed { i, t -> specs[i] = t }
+            TabList.restore(p.tabs.map { TabTitle.from(it.dir, shell) to it.entry.pinned }, p.activeIndex)
+        } ?: TabList.first(TabTitle.from(home, shell)),
+    )
         private set
     val terminals = mutableStateMapOf<Int, TerminalTab>()
     val host = TabHost()
@@ -30,15 +60,47 @@ class TabsController(
     /** Tab whose Customize window is open. */
     var customizing by mutableStateOf<Int?>(null)
 
-    init { apply(list) }
+    /** The History panel is open. */
+    var historyOpen by mutableStateOf(false)
+    /** Previous terminals, newest first (tabs that are open are not listed). */
+    var previous by mutableStateOf(log.closedNewestFirst())
+        private set
+    /** Row clicked in History: waiting for "Open this terminal again?". */
+    var reopenAsk by mutableStateOf<HistoryEntry?>(null)
+    /** Entry whose saved folder is gone: waiting for "Open in the home folder?". */
+    var missingFolder by mutableStateOf<HistoryEntry?>(null)
+    /** "Clear history?" is showing. */
+    var clearAsk by mutableStateOf(false)
+
+    init {
+        store.retainOnly(emptySet())     // tab ids restart each run; colours come back from the history
+        apply(list)
+    }
 
     private fun apply(new: TabList) {
         val old = list
         list = new
         val ids = new.tabs.map { it.id }.toSet()
-        for (id in ids) if (id !in terminals) terminals[id] = TerminalTab(
-            colors = store.get(id)?.colors ?: Palettes.azoth.colors,
-            onTitle = { raw -> if (id in list.tabs.map { it.id }) list = list.rename(id, TabTitle.from(raw, shell)) },
+        for (id in ids) if (id !in terminals) startTab(id)
+        for (t in old.tabs) if (t.id !in ids) {
+            record(t.id, t, open = false, lastUsed = now())          // before the colours are forgotten below
+            terminals.remove(t.id)?.let { host.remove(t.id, it); it.close() }
+            entryIds.remove(t.id)
+            store.remove(t.id)
+            if (customizing == t.id) customizing = null
+        }
+        sync()
+    }
+
+    private fun startTab(id: Int) {
+        val spec = specs.remove(id)
+        val dir = spec?.dir ?: home
+        entryIds[id] = spec?.entry?.id ?: UUID.randomUUID().toString()
+        if (spec != null) store.set(spec.entry.tabColors(id)) else store.remove(id)
+        terminals[id] = TerminalTab(
+            colors = spec?.entry?.colors ?: Palettes.azoth.colors,
+            startDir = dir,
+            onCwd = { d -> if (list.tabs.any { it.id == id }) { list = list.rename(id, TabTitle.from(d, shell)); sync() } },
             onTabKey = { a -> when (a) {
                 KeyAction.NewTab -> newTab()
                 KeyAction.NextTab -> select(list.next().activeId)
@@ -46,21 +108,67 @@ class TabsController(
                 else -> {}
             } },
         )
-        for (t in old.tabs) if (t.id !in ids) {
-            terminals.remove(t.id)?.let { host.remove(t.id, it); it.close() }
-            store.remove(t.id)
-            if (customizing == t.id) customizing = null
+    }
+
+    // ---- history ----
+
+    private fun entryFor(id: Int, t: TabState, open: Boolean, lastUsed: Long): HistoryEntry {
+        val c = colorsOf(id)
+        val cwd = terminals[id]?.cwd ?: home
+        return HistoryEntry(entryIds.getValue(id), TabTitle.from(cwd, shell), cwd, c.colors, c.paletteName, c.basedOn, t.pinned, lastUsed, open)
+    }
+
+    private fun record(id: Int, t: TabState, open: Boolean, lastUsed: Long) { log = log.upsert(entryFor(id, t, open, lastUsed)) }
+
+    /** Write every open tab into the history (folder, title, colours, pinned) and save when something changed. Cheap; safe to call often. */
+    fun sync() {
+        val t = now()
+        for (tab in list.tabs) {
+            val before = log.get(entryIds[tab.id] ?: continue)
+            val stamp = if (tab.id == list.activeId && (before == null || t - before.lastUsed >= REFRESH_MS)) t else before?.lastUsed ?: t
+            record(tab.id, tab, open = true, lastUsed = stamp)
+        }
+        log = log.withSession(list.tabs.mapNotNull { entryIds[it.id] }, entryIds[list.activeId])
+        if (log != saved) { if (history.save(log)) saved = log }
+        val closed = log.closedNewestFirst()
+        if (closed != previous) previous = closed
+    }
+
+    /** History row clicked: ask first. */
+    fun requestReopen(e: HistoryEntry) { reopenAsk = e }
+
+    /** "Open" in the confirm: same folder when it still exists, else ask about the home folder. */
+    fun confirmReopen() {
+        val e = reopenAsk ?: return
+        reopenAsk = null
+        when (val d = Reopen.pickDirectory(e.cwd, exists, home)) {
+            is StartDir.Same -> openEntry(e, d.path)
+            is StartDir.Missing -> missingFolder = e
         }
     }
 
-    fun newTab() = apply(list.add(shell))
+    fun openInHome() { missingFolder?.let { openEntry(it, home) }; missingFolder = null }
+
+    private fun openEntry(e: HistoryEntry, dir: String) {
+        historyOpen = false
+        val open = entryIds.entries.firstOrNull { it.value == e.id }
+        if (open != null) { select(open.key); return }
+        val added = list.add(TabTitle.from(dir, shell))
+        val id = added.activeId
+        specs[id] = RestoreTab(e, dir)
+        apply(if (e.pinned) added.pin(id) else added)
+    }
+
+    fun confirmClear() { clearAsk = false; log = log.clearClosed(); sync() }
+
+    fun newTab() = apply(list.add(TabTitle.from(home, shell)))
     fun select(id: Int) = apply(list.select(id))
     fun pin(id: Int) = apply(list.pin(id))
     fun unpin(id: Int) = apply(list.unpin(id))
 
     /** The x button and the menu: a pinned tab goes to the confirm dialog first. */
     fun requestClose(id: Int) { if (list.needsConfirm(id)) confirmClose = id else close(id) }
-    fun close(id: Int) { confirmClose = null; apply(list.close(id, shell)) }
+    fun close(id: Int) { confirmClose = null; apply(list.close(id, TabTitle.from(home, shell))) }
 
     /** What this tab is saved as (the Azoth default when never changed). */
     fun colorsOf(id: Int): TabColors = store.get(id) ?: TabColors(id, Palettes.azoth.name, null, Palettes.azoth.colors)
@@ -79,7 +187,11 @@ class TabsController(
         val base = builtIn?.name ?: before.paletteName ?: before.basedOn
         store.set(TabColors(id, builtIn?.name, if (builtIn == null) base else null, c))
         terminals[id]?.applyColors(c)
+        sync()
     }
 
-    fun closeAll() { for (t in terminals.values) t.close(); terminals.clear() }
+    /** App ends: save what is open (it stays marked open, so the next start brings it back), then end the shells. */
+    fun closeAll() { sync(); for (t in terminals.values) t.close(); terminals.clear() }
+
+    private companion object { const val REFRESH_MS = 60_000L }
 }

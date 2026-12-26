@@ -67,6 +67,13 @@ data class TabList(val tabs: List<TabState>, val activeId: Int, private val next
 
     companion object {
         fun first(title: String) = TabList(listOf(TabState(0, title)), 0, 1)
+
+        /** Tabs brought back at startup: ids 0.., pinned ones first (as given), [activeIndex] active. */
+        fun restore(tabs: List<Pair<String, Boolean>>, activeIndex: Int): TabList {
+            require(tabs.isNotEmpty())
+            val states = tabs.mapIndexed { i, (title, pinned) -> TabState(i, title, pinned) }
+            return TabList(states.filter { it.pinned } + states.filterNot { it.pinned }, activeIndex.coerceIn(tabs.indices), tabs.size)
+        }
     }
 }
 

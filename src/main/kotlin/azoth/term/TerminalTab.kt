@@ -9,11 +9,18 @@ import azoth.platform.ShellLauncher
 /** One tab's terminal: its own shell (pty4j) and its own JediTerm widget. Lives until [close], visible or not. */
 class TerminalTab(
     colors: TermColors = Palettes.azoth.colors,
-    private val newSession: () -> TerminalSession = { TerminalSession(ShellLauncher.command(), ShellLauncher.homeDir()) },
-    onTitle: (String?) -> Unit = {},
+    startDir: String = ShellLauncher.homeDir(),
+    /** The shell's folder each time it reports one (EDT). */
+    private val onCwd: (String) -> Unit = {},
     onTabKey: (KeyAction) -> Unit = {},
 ) {
-    private var current = newSession()
+    /** The folder the shell is in now: what it last reported, else where it was started. */
+    @Volatile var cwd: String = startDir
+        private set
+    private fun report(dir: String) { cwd = dir; javax.swing.SwingUtilities.invokeLater { onCwd(dir) } }
+
+    private fun newSession(dir: String) = TerminalSession(ShellLauncher.command(), dir, ::report)
+    private var current = newSession(startDir)
     private var closed = false
     private val shellTimer: javax.swing.Timer
 
@@ -23,11 +30,10 @@ class TerminalTab(
             ttyConnector = current.connector
             commandRunning = { current.commandRunning() }
             this.onTabKey = onTabKey
-            terminal.addApplicationTitleListener { t -> javax.swing.SwingUtilities.invokeLater { onTitle(t) } }
             start()
             onRestart = {
                 current.close()
-                current = newSession()
+                current = newSession(cwd.takeIf { java.io.File(it).isDirectory } ?: ShellLauncher.homeDir())
                 shellEnded = false
                 stop()
                 terminal.reset(false)

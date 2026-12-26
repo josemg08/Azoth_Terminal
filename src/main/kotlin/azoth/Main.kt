@@ -17,6 +17,9 @@ import azoth.colors.CustomizeScreen
 import azoth.colors.Palettes
 import azoth.platform.WindowTheme
 import azoth.tabs.ConfirmCloseDialog
+import azoth.tabs.ConfirmDialog
+import azoth.tabs.HistoryPanel
+import kotlinx.coroutines.delay
 import azoth.tabs.TabBar
 import azoth.tabs.TabHostView
 import azoth.tabs.TabsController
@@ -33,6 +36,7 @@ fun main() = application {
         }
         val tabs = remember { TabsController() }
         DisposableEffect(Unit) { onDispose { tabs.closeAll() } }
+        LaunchedEffect(Unit) { while (true) { delay(5_000); tabs.sync() } }
         Column(Modifier.fillMaxSize().background(Color.Black)) {
             TabBar(tabs)
             TabHostView(tabs.host, tabs.terminals, tabs.list.activeId)
@@ -50,10 +54,23 @@ fun main() = application {
         }
         tabs.confirmClose?.let { id ->
             ConfirmCloseDialog(
-                tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
+                owner = window, tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
                 onCancel = { tabs.confirmClose = null },
                 onClose = { tabs.close(id) },
             )
+        }
+        if (tabs.historyOpen) HistoryPanel(window, tabs)
+        tabs.reopenAsk?.let { e ->
+            ConfirmDialog(window, "Open this terminal again?", e.cwd, "Cancel", "Open",
+                onCancel = { tabs.reopenAsk = null }, onOk = { tabs.confirmReopen() })
+        }
+        tabs.missingFolder?.let { e ->
+            ConfirmDialog(window, "Folder no longer exists", "${e.cwd}\nOpen it in the home folder instead?", "Cancel", "Open in home",
+                onCancel = { tabs.missingFolder = null }, onOk = { tabs.openInHome() })
+        }
+        if (tabs.clearAsk) {
+            ConfirmDialog(window, "Clear history?", "Removes all previous terminals. Open tabs stay.", "Cancel", "Clear",
+                onCancel = { tabs.clearAsk = false }, onOk = { tabs.confirmClear() })
         }
     }
 }

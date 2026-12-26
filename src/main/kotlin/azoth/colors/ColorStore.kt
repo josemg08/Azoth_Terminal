@@ -33,6 +33,9 @@ class ColorStore(private val file: Path) {
         save()
     }
 
+    /** Forget every tab except [keep] (tab ids restart each run; the history holds the colours across runs). */
+    fun retainOnly(keep: Set<Int>) { if (byId.keys.retainAll(keep)) save() }
+
     fun remove(tabId: Int) { if (byId.remove(tabId) != null) save() }
 
     private fun load() {

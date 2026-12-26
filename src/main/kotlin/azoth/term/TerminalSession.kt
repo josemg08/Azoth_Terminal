@@ -1,5 +1,8 @@
 package azoth.term
 
+import azoth.core.CwdOscFilter
+import azoth.platform.ShellLauncher
+import azoth.platform.ShellStart
 import com.jediterm.core.util.TermSize
 import com.jediterm.terminal.ProcessTtyConnector
 import com.jediterm.terminal.TtyConnector
@@ -8,14 +11,22 @@ import com.pty4j.PtyProcessBuilder
 import com.pty4j.WinSize
 import java.nio.charset.StandardCharsets
 
-/** One shell running in a pty4j pseudo-terminal. */
-class TerminalSession(command: List<String>, directory: String) {
-    val pty: PtyProcess = PtyProcessBuilder(command.toTypedArray())
+/**
+ * One shell running in a pty4j pseudo-terminal, started in [directory]. The shell is told to report its folder
+ * (see [ShellLauncher.withCwdHook]); the reports are removed from the output and passed to [onCwd] (any thread).
+ */
+class TerminalSession(command: List<String>, directory: String, onCwd: (String) -> Unit = {}, hook: Boolean = true) {
+    private val start = if (hook) ShellLauncher.withCwdHook(command) else ShellStart(command)
+
+    val pty: PtyProcess = PtyProcessBuilder(start.command.toTypedArray())
         .setDirectory(directory)
-        .setEnvironment(System.getenv() + ("TERM" to "xterm-256color"))
+        .setEnvironment(System.getenv() + start.env + ("TERM" to "xterm-256color"))
         .setInitialColumns(120)
         .setInitialRows(30)
         .start()
+
+    private val filter = CwdOscFilter(onCwd)
+    private val ready = StringBuilder()
 
     val connector: TtyConnector = object : ProcessTtyConnector(pty, StandardCharsets.UTF_8, command) {
         override fun getName() = command.first()
@@ -23,6 +34,21 @@ class TerminalSession(command: List<String>, directory: String) {
         override fun resize(termSize: TermSize) {
             if (pty.isAlive) pty.winSize = WinSize(termSize.columns, termSize.rows)
         }
+
+        /** Hands out the output without the folder reports. Never returns 0 (the reader would take it as the end). */
+        override fun read(buf: CharArray, offset: Int, length: Int): Int {
+            while (ready.isEmpty()) {
+                val n = super.read(buf, offset, length)
+                if (n < 0) return n
+                ready.append(filter.feed(String(buf, offset, n)))
+            }
+            val n = minOf(length, ready.length)
+            ready.getChars(0, n, buf, offset)
+            ready.delete(0, n)
+            return n
+        }
+
+        override fun ready(): Boolean = ready.isNotEmpty() || super.ready()
     }
 
     /** A command is running when the shell has a child process (the console host itself does not count). */

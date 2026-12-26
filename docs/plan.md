@@ -31,9 +31,10 @@
 - Steps: built-in terminal palettes in `colors/Palettes.kt` (Campbell, One Half Dark, Tango Dark, Solarized Dark, Gruvbox Dark, Dracula, Nord, Monokai, Vintage, Azoth default; each = background, foreground, cursor, selection, 16 ANSI colours; check each value against the scheme's official source before use), customize (background, text, 16-colour palette), apply live, save per tab id. Sizes use a `Fib` helper (`ui/Fib.kt`: 2,3,5,8,13,21,34,55 dp) for spacing, padding and tab height; no Material colour roles.
 - Verify: round-trip JSON test; manual: change colours, restart, same colours return.
 
-## Task 6: History and reopen
+## Task 6: History and reopen [x]
 - Files: `history/HistoryStore.kt` (`%APPDATA%\Azoth\history.json`), `history/HistoryPanel.kt`, `platform/CwdTracker.kt`, tests
 - Steps: record closed tabs (id, cwd, colours); history button lists them; click, "open again?", reopen in same cwd if `exists()` else show "folder no longer exists"; same colours.
+- Done: the shells are started with a prompt hook (PowerShell `prompt` wrapper, cmd `PROMPT`) that prints OSC 9;9 and a title marker (`OSC 0;AZOTHCWD:<dir>`); the default pty layer (winpty) drops OSC 9;9 but passes the title, so the marker is what arrives; `core/CwdOscFilter` parses and hides all three forms (9;9, OSC 7, marker). History is `%APPDATA%\Azoth\history.json` (200 entries, one per terminal id; open tabs are restored at startup).
 - Caveat: cmd and PowerShell do not report the folder. Use a PowerShell prompt hook (our startup `-Command` wraps `prompt` to emit OSC 7 / OSC 9;9) and parse it in JediTerm; cmd via `PROMPT $E]9;9;$P$E\$P$G`. Fallback: last known start folder.
 - Verify: `cd` in a tab, close, reopen from history: lands in that folder; delete the folder first: message shown.
 

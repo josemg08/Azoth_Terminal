@@ -65,7 +65,7 @@ fun TabBar(c: TabsController) {
         Modifier.fillMaxWidth().height(Fib.d34).background(Chrome.black),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
+        Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState())) {
             for (t in c.list.tabs) {
                 Box {
                     TabCell(t, active = t.id == c.list.activeId, c = c, onMenu = { menuAt = java.awt.MouseInfo.getPointerInfo().location; menuFor = t.id })
@@ -81,6 +81,14 @@ fun TabBar(c: TabsController) {
                 .background(if (hovered) Chrome.hover else Chrome.black).clickable { c.newTab() },
             contentAlignment = Alignment.Center,
         ) { Label("+", color = Chrome.green, fontSize = 18.sp) }
+        val his = remember { MutableInteractionSource() }
+        val hisHover by his.collectIsHoveredAsState()
+        Box(
+            Modifier.padding(end = Fib.d5).height(Fib.d34 - Fib.d8).width(Fib.d89 - Fib.d13).hoverable(his)
+                .background(if (hisHover || c.historyOpen) Chrome.darkGreen else Chrome.black).border(1.dp, Chrome.green)
+                .clickable { c.historyOpen = !c.historyOpen },
+            contentAlignment = Alignment.Center,
+        ) { Label("HISTORY", color = Chrome.green, fontFamily = mono, fontSize = 12.sp) }
     }
 }
 
