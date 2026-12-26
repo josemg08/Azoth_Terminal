@@ -6,6 +6,8 @@
 
 <p align="center"><img src="docs/screenshots/01-tabs.png" alt="Azoth with three tabs, one pinned with an icon and watermark" width="720"></p>
 
+<p align="center"><img src="docs/screenshots/06-watermark.png" alt="Azoth with an SVG logo as the terminal background" width="720"><br><i>Your own SVG as a big centered background, set per tab.</i></p>
+
 ## Features
 - **Tabs**, each with its own terminal. **Pin** the ones you keep.
 - **Colours per tab**: 10 terminal palettes (Campbell, One Half Dark, Tango, Solarized, Gruvbox, Dracula, Nord, Monokai, Vintage, Azoth) and a full **Customize** screen (background, text, 16 ANSI colours, tab colours).
@@ -20,7 +22,6 @@
 |---|---|
 | <img src="docs/screenshots/02-tab-menu.png" alt="Tab menu"><br>Right-click a tab: pin, colours, close. | <img src="docs/screenshots/03-palettes.png" alt="Palette list"><br>Pick a palette per tab. |
 | <img src="docs/screenshots/04-customize.png" alt="Customize screen"><br>Customize: colours, tab, icon. | <img src="docs/screenshots/05-history.png" alt="History panel"><br>History: reopen where you left off. |
-| <img src="docs/screenshots/06-watermark.png" alt="SVG watermark"><br>Your own SVG as a background watermark. | |
 
 Logo files: `branding/azoth-logo.svg` and `branding/azoth-logo-mark.svg` (mark only, no disc; handy as a watermark).
 
