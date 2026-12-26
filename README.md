@@ -20,6 +20,9 @@
 |---|---|
 | <img src="docs/screenshots/02-tab-menu.png" alt="Tab menu"><br>Right-click a tab: pin, colours, close. | <img src="docs/screenshots/03-palettes.png" alt="Palette list"><br>Pick a palette per tab. |
 | <img src="docs/screenshots/04-customize.png" alt="Customize screen"><br>Customize: colours, tab, icon. | <img src="docs/screenshots/05-history.png" alt="History panel"><br>History: reopen where you left off. |
+| <img src="docs/screenshots/06-watermark.png" alt="SVG watermark"><br>Your own SVG as a background watermark. | |
+
+Logo files: `branding/azoth-logo.svg` and `branding/azoth-logo-mark.svg` (mark only, no disc; handy as a watermark).
 
 ## Download
 Coming with v1.0.0 on [GitHub Releases](https://github.com/josemg08/Azoth_Terminal/releases): a Windows installer (`.msi`) and a portable zip.
