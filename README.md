@@ -1,22 +1,41 @@
 <p align="center"><img src="branding/azoth-logo.svg" alt="Azoth" width="128"></p>
 
-# Azoth
+<h1 align="center">Azoth</h1>
 
-Native terminal for Claude Code: tabs, colours, history.
+<p align="center"><b>A native terminal for Claude Code: tabs, colours, history.</b></p>
 
-**Status:** planning.
-**Stack:** Kotlin + Compose Multiplatform Desktop + JediTerm + pty4j (ConPTY on Windows). Native-drawn, no web view, no Node/npm.
-**Platforms:** Windows first, core OS-neutral.
+<p align="center"><img src="docs/screenshots/01-tabs.png" alt="Azoth with three tabs, one pinned with an icon and watermark" width="720"></p>
 
-## Docs
-- `docs/spec.md`: v1 feature checklist.
-- `docs/plan.md`: 8 tasks, risks, what needs approval to install.
+## Features
+- **Tabs**, each with its own terminal. **Pin** the ones you keep.
+- **Colours per tab**: 10 terminal palettes (Campbell, One Half Dark, Tango, Solarized, Gruvbox, Dracula, Nord, Monokai, Vintage, Azoth) and a full **Customize** screen (background, text, 16 ANSI colours, tab colours).
+- **Icon and watermark per tab**: pick an SVG, it shows on the tab and faintly behind the text.
+- **History**: reopen a closed terminal in the same folder, with the same colours. Tabs are restored on startup.
+- **Safe keys**: pressing Ctrl never closes the terminal or ends the shell.
+- **Normal editing**: click to place the cursor, Ctrl+C copies when text is selected, Ctrl+V and right-click paste.
+- Built for **Claude Code**: native-drawn, no web view, no Node.
 
-## Supply chain
-Exact version pins, Gradle dependency verification and lockfile, few dependencies, no install-time scripts.
+## Screenshots
+| | |
+|---|---|
+| <img src="docs/screenshots/02-tab-menu.png" alt="Tab menu"><br>Right-click a tab: pin, colours, close. | <img src="docs/screenshots/03-palettes.png" alt="Palette list"><br>Pick a palette per tab. |
+| <img src="docs/screenshots/04-customize.png" alt="Customize screen"><br>Customize: colours, tab, icon. | <img src="docs/screenshots/05-history.png" alt="History panel"><br>History: reopen where you left off. |
 
-## Mocks
-`mockups/` (dark pages).
+## Download
+Coming with v1.0.0 on [GitHub Releases](https://github.com/josemg08/Azoth_Terminal/releases): a Windows installer (`.msi`) and a portable zip.
+
+## Build from source
+Needs JDK 25.
+```
+./gradlew.bat run
+./gradlew.bat test
+```
+
+## Tech and supply chain
+Kotlin, Compose Multiplatform Desktop, JediTerm, pty4j (ConPTY on Windows). Exact version pins, Gradle dependency verification and lockfile, few dependencies, no install-time scripts.
+
+## Status
+v1.0.0 is for Windows. The core is OS-neutral; macOS and Linux come later. Details: [spec](docs/spec.md), [plan](docs/plan.md), [changelog](docs/CHANGELOG.md).
 
 ## Name
 *Azoth* comes from the Arabic *al-zaibaq*, "the mercury". In alchemy it is the universal solvent and the animating life force. It was written with the first and last letter of the Latin, Greek and Hebrew alphabets (A and Z, alpha and omega, aleph and tav): the beginning and end of all matter, and the spiritual essence of the Great Work.
