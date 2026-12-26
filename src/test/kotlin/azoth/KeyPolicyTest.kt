@@ -3,47 +3,45 @@ package azoth
 import azoth.core.KeyAction
 import azoth.core.KeyChord
 import azoth.core.KeyPolicy
-import java.awt.event.KeyEvent.*
+import azoth.core.Key
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class KeyPolicyTest {
-    private fun ctrl(code: Int, shift: Boolean = false, alt: Boolean = false) = KeyChord(code, ctrl = true, shift = shift, alt = alt)
+    private fun ctrl(code: Key, shift: Boolean = false, alt: Boolean = false) = KeyChord(code, ctrl = true, shift = shift, alt = alt)
 
-    @Test fun ctrlCCopiesWithSelection() = assertEquals(KeyAction.Copy, KeyPolicy.decide(ctrl(VK_C), hasSelection = true))
-    @Test fun ctrlCInterruptsWithoutSelection() = assertEquals(KeyAction.Interrupt, KeyPolicy.decide(ctrl(VK_C), hasSelection = false))
-    @Test fun ctrlShiftCCopiesWithSelection() = assertEquals(KeyAction.Copy, KeyPolicy.decide(ctrl(VK_C, shift = true), true))
-    @Test fun ctrlShiftCWithoutSelectionIsBlocked() = assertEquals(KeyAction.Block, KeyPolicy.decide(ctrl(VK_C, shift = true), false))
-    @Test fun ctrlTOpensTab() = assertEquals(KeyAction.NewTab, KeyPolicy.decide(ctrl(VK_T), false))
-    @Test fun ctrlTabSwitchesNext() = assertEquals(KeyAction.NextTab, KeyPolicy.decide(ctrl(VK_TAB), false))
-    @Test fun ctrlShiftTabSwitchesPrevious() = assertEquals(KeyAction.PrevTab, KeyPolicy.decide(ctrl(VK_TAB, shift = true), false))
+    @Test fun ctrlCCopiesWithSelection() = assertEquals(KeyAction.Copy, KeyPolicy.decide(ctrl(Key.C), hasSelection = true))
+    @Test fun ctrlCInterruptsWithoutSelection() = assertEquals(KeyAction.Interrupt, KeyPolicy.decide(ctrl(Key.C), hasSelection = false))
+    @Test fun ctrlShiftCCopiesWithSelection() = assertEquals(KeyAction.Copy, KeyPolicy.decide(ctrl(Key.C, shift = true), true))
+    @Test fun ctrlShiftCWithoutSelectionIsBlocked() = assertEquals(KeyAction.Block, KeyPolicy.decide(ctrl(Key.C, shift = true), false))
+    @Test fun ctrlTOpensTab() = assertEquals(KeyAction.NewTab, KeyPolicy.decide(ctrl(Key.T), false))
+    @Test fun ctrlTabSwitchesNext() = assertEquals(KeyAction.NextTab, KeyPolicy.decide(ctrl(Key.Tab), false))
+    @Test fun ctrlShiftTabSwitchesPrevious() = assertEquals(KeyAction.PrevTab, KeyPolicy.decide(ctrl(Key.Tab, shift = true), false))
     @Test fun plainTabAndTPassThrough() {
-        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(VK_TAB), false))
-        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(VK_T), false))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.Tab), false))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.T), false))
     }
-    @Test fun ctrlWNeverClosesATab() = assertEquals(KeyAction.Block, KeyPolicy.decide(ctrl(VK_W), false))
-    @Test fun ctrlVPastes() = assertEquals(KeyAction.Paste, KeyPolicy.decide(ctrl(VK_V), false))
-    @Test fun ctrlShiftVPastes() = assertEquals(KeyAction.Paste, KeyPolicy.decide(ctrl(VK_V, shift = true), true))
+    @Test fun ctrlWNeverClosesATab() = assertEquals(KeyAction.Block, KeyPolicy.decide(ctrl(Key.W), false))
+    @Test fun ctrlVPastes() = assertEquals(KeyAction.Paste, KeyPolicy.decide(ctrl(Key.V), false))
+    @Test fun ctrlShiftVPastes() = assertEquals(KeyAction.Paste, KeyPolicy.decide(ctrl(Key.V, shift = true), true))
     @Test fun exitKeysAreBlocked() {
-        for (c in listOf(VK_D, VK_W, VK_Q)) {
+        for (c in listOf(Key.D, Key.W, Key.Q)) {
             assertEquals(KeyAction.Block, KeyPolicy.decide(ctrl(c), false))
             assertEquals(KeyAction.Block, KeyPolicy.decide(ctrl(c, shift = true), true))
         }
     }
     @Test fun navigationPassesThrough() {
-        for (c in listOf(VK_HOME, VK_END, VK_LEFT, VK_RIGHT, VK_BACK_SPACE)) {
-            assertEquals(KeyAction.PassThrough, KeyPolicy.decide(ctrl(c), true))
-            assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(c), false))
-        }
-        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(VK_C), true)) // plain "c" is just text
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(ctrl(Key.Other), true))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.Other), false))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.C), true)) // plain "c" is just text
     }
-    @Test fun altGrIsNotCtrlAlt() = assertEquals(KeyAction.PassThrough, KeyPolicy.decide(ctrl(VK_Q, alt = true), false))
+    @Test fun altGrIsNotCtrlAlt() = assertEquals(KeyAction.PassThrough, KeyPolicy.decide(ctrl(Key.Q, alt = true), false))
 
     @Test fun mashedCtrlNeverReturnsAnExitAction() {
         val rnd = Random(42)
-        val codes = (VK_A..VK_Z).toList() + listOf(VK_HOME, VK_END, VK_LEFT, VK_RIGHT, VK_ENTER, VK_ESCAPE, VK_F4, VK_TAB)
+        val codes = Key.entries
         repeat(50) {
             repeat(200) {
                 val a = KeyPolicy.decide(KeyChord(codes.random(rnd), rnd.nextBoolean(), rnd.nextBoolean(), rnd.nextBoolean()), rnd.nextBoolean())

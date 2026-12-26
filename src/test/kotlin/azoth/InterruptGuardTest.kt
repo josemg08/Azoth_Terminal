@@ -1,14 +1,13 @@
 package azoth
 
 import azoth.core.*
-import java.awt.event.KeyEvent.VK_C
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class InterruptGuardTest {
-    private val ctrlC = KeyChord(VK_C, ctrl = true)
+    private val ctrlC = KeyChord(Key.C, ctrl = true)
     private val idleTyped = ShellState(running = false, lineHasText = true)
     private val idleEmpty = ShellState(running = false, lineHasText = false)
     private val running = ShellState(running = true, lineHasText = false)
@@ -38,7 +37,7 @@ class InterruptGuardTest {
         assertEquals(KeyAction.Copy, InterruptGuard().decide(ctrlC, true, idleTyped, 0))
     @Test fun repeatedPasteAlwaysPastes() {
         val g = InterruptGuard()
-        repeat(20) { assertEquals(KeyAction.Paste, g.decide(KeyChord(java.awt.event.KeyEvent.VK_V, ctrl = true), false, idleTyped, it * 10L)) }
+        repeat(20) { assertEquals(KeyAction.Paste, g.decide(KeyChord(Key.V, ctrl = true), false, idleTyped, it * 10L)) }
     }
     @Test fun promptLineDetection() {
         assertFalse(PromptLine.hasTypedText("PS C:\\Users\\User> "))

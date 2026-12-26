@@ -9,7 +9,6 @@ import azoth.core.PromptLine
 import azoth.core.SelectionClamp
 import azoth.core.ShellState
 import azoth.core.KeyAction
-import azoth.core.KeyChord
 import azoth.core.KeyPolicy
 import azoth.colors.AzothSettings
 import azoth.colors.TermColors
@@ -249,7 +248,7 @@ class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSett
         panel.addMouseListener(click)
         panel.addCustomKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
-                val chord = KeyChord(e.keyCode, e.isControlDown, e.isShiftDown, e.isAltDown)
+                val chord = e.toChord()
                 KeyPolicy.decide(chord, false).takeIf { it == KeyAction.NewTab || it == KeyAction.NextTab || it == KeyAction.PrevTab }?.let {
                     onTabKey?.invoke(it); e.consume(); return
                 }
