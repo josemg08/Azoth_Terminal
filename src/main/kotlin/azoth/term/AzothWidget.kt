@@ -247,10 +247,16 @@ class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
         val keys: String? = buf.run {
             lock()
             try {
-                val block = ClickCursor.inputBlock(cursorRow, rows) { r -> getLine(r).isWrapped }
-                val last = getLine(block.last).text.trimEnd(' ', '\u0000')
-                val textEnd = (block.last - block.first) * cols + last.length
-                ClickCursor.keys(clickRow, clickCol, cursorRow, cursorCol, cols, block, textEnd)
+                val text = { r: Int -> if (r in 0 until rows) getLine(r).text else "" }
+                val join = { r: Int -> ClickCursor.joinOf(text, { x -> getLine(x).isWrapped }, r, cols) }
+                val block = ClickCursor.inputBlockJoined(cursorRow, rows, join)
+                val info = block.map { r ->
+                    val t = text(r).trimEnd(' ', '\u0000')
+                    val start = if (r > block.first && join(r - 1) == ClickCursor.Join.NEWLINE) ClickCursor.continuationWidth(t) else 0
+                    ClickCursor.RowInfo(start, maxOf(t.length, if (r == cursorRow) cursorCol else 0), if (r == block.last) ClickCursor.Join.NONE else join(r))
+                }
+                MouseLog.log("  block=$block info=$info")
+                ClickCursor.keys(clickRow, clickCol, cursorRow, cursorCol, cols, block, info)
             } finally { unlock() }
         }
         MouseLog.log("  cell=${panel.cellWidth}x${panel.cellHeight} click=$clickRow,$clickCol cursor=$cursorRow,$cursorCol cols=$cols rows=$rows -> " +

@@ -51,4 +51,68 @@ object ClickCursor {
             else -> null
         }
     }
+
+    /** How a screen row connects to the next one inside one input. */
+    enum class Join { NONE, WRAP, NEWLINE }
+
+    /** One screen row of an input block: [start] first editable column, [end] column after the last character. */
+    data class RowInfo(val start: Int, val end: Int, val join: Join)
+
+    /** Continuation prompt PSReadLine prints for later lines of a multi-line input. */
+    private val continuation = Regex("^>+ ")
+    fun continuationWidth(rowText: String): Int = continuation.find(rowText)?.value?.length ?: 0
+
+    /**
+     * Join of row [r] to row [r+1] from what is on screen. ConPTY repaints do not always set the wrapped flag, so a row
+     * that is full to the last column also counts as wrapped, and a next row that starts with ">> " is a new input line.
+     */
+    fun joinOf(rowText: (Int) -> String, isWrappedFlag: (Int) -> Boolean, r: Int, cols: Int): Join {
+        val t = rowText(r).trimEnd(' ', '\u0000')
+        if (isWrappedFlag(r) || t.length >= cols) return Join.WRAP
+        if (continuationWidth(rowText(r + 1)) > 0) return Join.NEWLINE
+        return Join.NONE
+    }
+
+    /** Rows of the input holding [cursorRow]; [join] tells how row r connects to r+1. */
+    fun inputBlockJoined(cursorRow: Int, rows: Int, join: (Int) -> Join): IntRange {
+        var top = cursorRow
+        while (top > 0 && join(top - 1) != Join.NONE) top--
+        var bottom = cursorRow
+        while (bottom < rows - 1 && join(bottom) != Join.NONE) bottom++
+        return top..bottom
+    }
+
+    /**
+     * Arrow keys to the clicked cell for an input of several rows (wrapped and/or continuation lines).
+     * [info] has one entry per block row. Clicks left of the text stop at its start, clicks past it at its end,
+     * clicks below the block go to the end of the input, clicks above it are ignored. A line break counts as one key.
+     */
+    fun keys(clickRow: Int, clickCol: Int, cursorRow: Int, cursorCol: Int, cols: Int, block: IntRange, info: List<RowInfo>): String? {
+        if (clickRow < block.first || cursorRow !in block || info.size != block.last - block.first + 1) return null
+        val offsets = IntArray(info.size)
+        var acc = 0
+        for (i in info.indices) {
+            offsets[i] = acc
+            val r = info[i]
+            acc += (if (r.join == Join.WRAP) cols else r.end - r.start) + (if (r.join == Join.NEWLINE) 1 else 0)
+        }
+        fun pos(i: Int, col: Int): Int {
+            val r = info[i]
+            val hi = if (r.join == Join.WRAP) cols else maxOf(r.start, r.end)
+            val lo = if (r.join == Join.WRAP) 0 else r.start
+            return offsets[i] + col.coerceIn(lo, hi) - lo
+        }
+        val ci = cursorRow - block.first
+        val from = pos(ci, cursorCol)
+        val last = info.lastIndex
+        val end = pos(last, info[last].end)
+        val target = if (clickRow > block.last) Int.MAX_VALUE else pos(clickRow - block.first, clickCol)
+        val to = minOf(target, maxOf(end, from))
+        val delta = to - from
+        return when {
+            delta < 0 -> LEFT.repeat(-delta)
+            delta > 0 -> RIGHT.repeat(delta)
+            else -> null
+        }
+    }
 }
