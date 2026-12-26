@@ -41,12 +41,12 @@ import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberDialogState
 import azoth.core.IconColor
-import azoth.core.IconRules
+import azoth.core.IconImport
 import azoth.core.IconStore
-import azoth.core.SvgCheck
 import azoth.core.TabLook
 import azoth.icons.IconRaster
 import azoth.platform.WindowTheme
+import azoth.platform.chooseSvgFile
 import azoth.tabs.Label
 import azoth.ui.Chrome
 import azoth.ui.Fib
@@ -57,16 +57,6 @@ private val invalid = Color(0xE7, 0x48, 0x56) // terminal bright red
 
 private fun swatch(hex: String): Color = hexColor(hex, Color.Transparent)
 private fun swatchArgb(text: String): Color = IconColor.parse(text)?.let { Color(it) } ?: Color.Transparent
-
-/** The native file dialog (Windows draws it in the system theme, so it may look light), filtered to .svg. */
-private fun chooseSvgFile(owner: java.awt.Dialog): java.nio.file.Path? {
-    val dlg = java.awt.FileDialog(owner, "Choose SVG icon", java.awt.FileDialog.LOAD)
-    dlg.file = "*.svg"
-    dlg.setFilenameFilter { _, n -> n.endsWith(".svg", ignoreCase = true) }
-    dlg.isVisible = true
-    val name = dlg.file ?: return null
-    return java.nio.file.Path.of(dlg.directory ?: "", name)
-}
 
 private val mainNames = listOf("Background", "Text", "Cursor", "Selection")
 
@@ -153,7 +143,7 @@ fun CustomizeScreen(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Button("Choose SVG...", width = Fib.d144) {
                             val path = chooseSvgFile(window) ?: return@Button
-                            iconNote = importIcon(path, icons)?.let { r ->
+                            iconNote = IconImport.import(path, icons, IconRaster::parses).let { r ->
                                 r.error?.let { it to true } ?: run { setLook(look.copy(icon = r.name)); path.fileName.toString() to false }
                             }
                         }
@@ -230,17 +220,4 @@ private fun Button(text: String, enabled: Boolean = true, strong: Boolean = fals
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) { Label(text, if (enabled) Chrome.text else Chrome.dim, 13.sp) }
-}
-
-private class ImportResult(val name: String?, val error: String?)
-
-/** Check the chosen file (.svg, size, content, drawable) and copy it into the icon store. Never runs or fetches anything from it. */
-private fun importIcon(path: java.nio.file.Path, icons: IconStore): ImportResult {
-    fun bad(m: String) = ImportResult(null, m)
-    val size = runCatching { java.nio.file.Files.size(path) }.getOrElse { return bad("Cannot read the file.") }
-    IconRules.checkFile(path.fileName.toString(), size)?.let { return bad(it) }
-    val bytes = runCatching { java.nio.file.Files.readAllBytes(path) }.getOrElse { return bad("Cannot read the file.") }
-    SvgCheck.check(bytes)?.let { return bad(it) }
-    if (!IconRaster.parses(bytes)) return bad("Not a valid SVG (nothing visible to draw).")
-    return runCatching { ImportResult(icons.add(bytes), null) }.getOrElse { bad("Cannot save the icon (disk full?).") }
 }
