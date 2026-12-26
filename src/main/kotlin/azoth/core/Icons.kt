@@ -132,9 +132,5 @@ class IconStore(val dir: Path) {
         private val safe = Regex("^[0-9a-f]{64}\\.svg$")
         fun isSafeName(s: String) = safe.matches(s)
         private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
-        fun defaultDir(): Path {
-            val base = System.getenv("APPDATA") ?: (System.getProperty("user.home") + "/AppData/Roaming")
-            return Path.of(base, "Azoth", "icons")
-        }
     }
 }

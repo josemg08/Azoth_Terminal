@@ -23,6 +23,7 @@ import azoth.core.TabLook
 import azoth.core.TabState
 import azoth.core.TabTitle
 import azoth.history.HistoryStore
+import azoth.platform.AppDirs
 import azoth.platform.ShellLauncher
 import azoth.term.TerminalTab
 import azoth.term.Watermark
@@ -35,9 +36,9 @@ import java.util.UUID
  */
 class TabsController(
     private val shell: String = TabTitle.shellName(ShellLauncher.command()),
-    private val store: ColorStore = ColorStore(ColorStore.defaultPath()),
-    private val history: HistoryStore = HistoryStore(HistoryStore.defaultPath()),
-    val icons: IconStore = IconStore(IconStore.defaultDir()),
+    private val store: ColorStore = ColorStore(AppDirs.dir().resolve("colors.json")),
+    private val history: HistoryStore = HistoryStore(AppDirs.dir().resolve("history.json")),
+    val icons: IconStore = IconStore(AppDirs.dir().resolve("icons")),
     private val exists: (String) -> Boolean = { File(it).isDirectory },
     private val now: () -> Long = System::currentTimeMillis,
     private val home: String = ShellLauncher.homeDir(),

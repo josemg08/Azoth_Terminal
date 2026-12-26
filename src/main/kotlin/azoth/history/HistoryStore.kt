@@ -24,11 +24,4 @@ class HistoryStore(private val file: Path) {
         Files.writeString(tmp, json.encodeToString(log))
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING)
     }.isSuccess
-
-    companion object {
-        fun defaultPath(): Path {
-            val base = System.getenv("APPDATA") ?: (System.getProperty("user.home") + "/AppData/Roaming")
-            return Path.of(base, "Azoth", "history.json")
-        }
-    }
 }
