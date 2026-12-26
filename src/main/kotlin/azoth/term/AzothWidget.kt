@@ -145,6 +145,9 @@ class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
     var onRestart: (() -> Unit)? = null
     @Volatile var shellEnded = false
 
+    /** Set by the owner: Ctrl+T / Ctrl+Tab / Ctrl+Shift+Tab were pressed in this terminal. */
+    var onTabKey: ((KeyAction) -> Unit)? = null
+
     /** Print the notice in the terminal itself; Enter then restarts. */
     fun showEnded() {
         shellEnded = true
@@ -207,23 +210,26 @@ class AzothWidget(settings: SettingsProvider) : JediTermWidget(settings) {
         panel.addMouseListener(click)
         panel.addCustomKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
+                val chord = KeyChord(e.keyCode, e.isControlDown, e.isShiftDown, e.isAltDown)
+                KeyPolicy.decide(chord, false).takeIf { it == KeyAction.NewTab || it == KeyAction.NextTab || it == KeyAction.PrevTab }?.let {
+                    onTabKey?.invoke(it); e.consume(); return
+                }
                 if (shellEnded) {
                     if (e.keyCode == KeyEvent.VK_ENTER) onRestart?.invoke()
                     e.consume(); return
                 }
-                val chord = KeyChord(e.keyCode, e.isControlDown, e.isShiftDown, e.isAltDown)
                 if (e.isControlDown) panel.clampSelection()
                 when (guard.decide(chord, panel.selection != null, shellState(), System.currentTimeMillis())) {
                     KeyAction.Copy -> panel.copyAndClear()
                     KeyAction.Paste -> panel.paste()
                     KeyAction.Interrupt -> interrupt()
                     KeyAction.Block -> {}
-                    KeyAction.PassThrough -> return
+                    KeyAction.PassThrough, KeyAction.NewTab, KeyAction.NextTab, KeyAction.PrevTab -> return
                 }
                 e.consume()
             }
             override fun keyTyped(e: KeyEvent) {
-                if (shellEnded || KeyPolicy.swallowTyped(e.keyChar)) e.consume()
+                if (shellEnded || KeyPolicy.swallowTyped(e.keyChar) || (e.isControlDown && e.keyChar == '\t')) e.consume()
             }
         })
     }

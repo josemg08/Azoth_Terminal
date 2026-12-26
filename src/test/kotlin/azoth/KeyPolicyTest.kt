@@ -16,6 +16,14 @@ class KeyPolicyTest {
     @Test fun ctrlCInterruptsWithoutSelection() = assertEquals(KeyAction.Interrupt, KeyPolicy.decide(ctrl(VK_C), hasSelection = false))
     @Test fun ctrlShiftCCopiesWithSelection() = assertEquals(KeyAction.Copy, KeyPolicy.decide(ctrl(VK_C, shift = true), true))
     @Test fun ctrlShiftCWithoutSelectionIsBlocked() = assertEquals(KeyAction.Block, KeyPolicy.decide(ctrl(VK_C, shift = true), false))
+    @Test fun ctrlTOpensTab() = assertEquals(KeyAction.NewTab, KeyPolicy.decide(ctrl(VK_T), false))
+    @Test fun ctrlTabSwitchesNext() = assertEquals(KeyAction.NextTab, KeyPolicy.decide(ctrl(VK_TAB), false))
+    @Test fun ctrlShiftTabSwitchesPrevious() = assertEquals(KeyAction.PrevTab, KeyPolicy.decide(ctrl(VK_TAB, shift = true), false))
+    @Test fun plainTabAndTPassThrough() {
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(VK_TAB), false))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(VK_T), false))
+    }
+    @Test fun ctrlWNeverClosesATab() = assertEquals(KeyAction.Block, KeyPolicy.decide(ctrl(VK_W), false))
     @Test fun ctrlVPastes() = assertEquals(KeyAction.Paste, KeyPolicy.decide(ctrl(VK_V), false))
     @Test fun ctrlShiftVPastes() = assertEquals(KeyAction.Paste, KeyPolicy.decide(ctrl(VK_V, shift = true), true))
     @Test fun exitKeysAreBlocked() {

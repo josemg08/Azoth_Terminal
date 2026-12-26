@@ -21,8 +21,8 @@
 - Steps: pure `KeyPolicy` (Ctrl+C copy if selection else interrupt, Ctrl+V paste, block Ctrl+D exit, repeated Ctrl never closes); right-click paste; click-to-place, Home/End, Ctrl+arrows.
 - Verify: unit tests for `KeyPolicy`; manual: hold Ctrl and mash keys, shell stays alive; long line edits work.
 
-## Task 4: Tabs and pinning
-- Files: `tabs/TabModel.kt`, `tabs/TabBar.kt`, `tabs/TabMenu.kt`, `TabModelTest.kt`
+## Task 4: Tabs and pinning [x]
+- Files: `core/TabList.kt` (pure), `tabs/{TabBar,TabHost,TabsController,ConfirmDialog}.kt`, `TabListTest.kt`
 - Steps: tab list state, new/close, pin (no close button, confirm dialog, sorted left), right-click menu (Pin/Unpin, Change colors, Close).
 - Verify: tests for pin ordering and close-confirm rule; manual: open 3 tabs, pin one, it moves left and asks before closing.
 

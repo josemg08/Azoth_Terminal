@@ -13,4 +13,7 @@ object Fib {
     val d21: Dp = 21.dp
     val d34: Dp = 34.dp
     val d55: Dp = 55.dp
+    val d89: Dp = 89.dp
+    val d144: Dp = 144.dp
+    val d233: Dp = 233.dp
 }

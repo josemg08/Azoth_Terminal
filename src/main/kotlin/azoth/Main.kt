@@ -1,8 +1,9 @@
 package azoth
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -12,10 +13,11 @@ import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.res.useResource
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import azoth.platform.ShellLauncher
 import azoth.platform.WindowTheme
-import azoth.term.TerminalSession
-import azoth.term.TerminalView
+import azoth.tabs.ConfirmCloseDialog
+import azoth.tabs.TabBar
+import azoth.tabs.TabHostView
+import azoth.tabs.TabsController
 
 fun main() = application {
     Window(onCloseRequest = ::exitApplication, title = "Azoth", icon = BitmapPainter(useResource("icons/azoth-256.png", ::loadImageBitmap))) {
@@ -27,7 +29,18 @@ fun main() = application {
                 window.setSize(s.width, s.height)
             }
         }
-        val session = remember { TerminalSession(ShellLauncher.command(), ShellLauncher.homeDir()) }
-        Box(Modifier.fillMaxSize().background(Color.Black)) { TerminalView(session) }
+        val tabs = remember { TabsController() }
+        DisposableEffect(Unit) { onDispose { tabs.closeAll() } }
+        Column(Modifier.fillMaxSize().background(Color.Black)) {
+            TabBar(tabs)
+            TabHostView(tabs.host, tabs.terminals, tabs.list.activeId)
+        }
+        tabs.confirmClose?.let { id ->
+            ConfirmCloseDialog(
+                tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
+                onCancel = { tabs.confirmClose = null },
+                onClose = { tabs.close(id) },
+            )
+        }
     }
 }
