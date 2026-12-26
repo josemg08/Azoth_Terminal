@@ -1,3 +1,5 @@
+<p align="center"><img src="branding/azoth-logo.svg" alt="Azoth" width="128"></p>
+
 # Azoth
 
 Native terminal for Claude Code: tabs, colours, history.

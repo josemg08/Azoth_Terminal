@@ -27,6 +27,8 @@ import javax.swing.SwingUtilities
  * JediTerm draws the cursor as the inverse of StyleState.current, which is the app's current SGR style
  * (white by default). The panel reads nothing else from current, so it gets this view with a fixed green-on-black one.
  */
+private fun jc(c: com.jediterm.core.Color) = Color(c.red, c.green, c.blue)
+
 private class CursorStyleState(private val real: StyleState) : StyleState() {
     private val cursorStyle = TextStyle(TerminalColor(AzothPalette.cursor), TerminalColor(AzothPalette.background))
     override fun getCurrent(): TextStyle = cursorStyle
@@ -35,7 +37,7 @@ private class CursorStyleState(private val real: StyleState) : StyleState() {
 }
 
 /** Terminal panel that exposes the cell size and whether the app asked for mouse reporting. */
-class AzothPanel(s: SettingsProvider, b: TerminalTextBuffer, st: StyleState) : TerminalPanel(s, b, st) {
+class AzothPanel(s: SettingsProvider, private val buf: TerminalTextBuffer, st: StyleState) : TerminalPanel(s, buf, st) {
     @Volatile var mouseReporting = false
     override fun terminalMouseModeSet(mode: MouseMode) {
         mouseReporting = mode != MouseMode.MOUSE_REPORTING_NONE
@@ -63,6 +65,39 @@ class AzothPanel(s: SettingsProvider, b: TerminalTextBuffer, st: StyleState) : T
         f.isAccessible = true
         f.set(this, null)
         repaint()
+    }
+
+    /**
+     * JediTerm draws the cursor cell from that cell's own style (PSReadLine colours, bold...), so the glyph under the
+     * block keeps its own colour. After the normal paint, redraw that one cell: cursor colour block, background-colour glyph.
+     * Only while the cursor block is showing (the unfocused hollow outline is untouched).
+     */
+    override fun paintComponent(g: java.awt.Graphics) {
+        super.paintComponent(g)
+        try { paintCursorGlyph(g as java.awt.Graphics2D) } catch (_: Exception) {}
+    }
+
+    private fun paintCursorGlyph(g: java.awt.Graphics2D) {
+        val cursor = TerminalPanel::class.java.getDeclaredField("myCursor").apply { isAccessible = true }.get(this)
+        val cc = cursor.javaClass
+        fun call(n: String) = cc.getDeclaredMethod(n).apply { isAccessible = true }.invoke(cursor)
+        if ((call("computeCursorState") as Enum<*>).name != "SHOWING") return
+        if (!(call("getEffectiveShape") as Enum<*>).name.endsWith("BLOCK")) return
+        val col = call("getCoordX") as Int
+        val row = call("getCoordY") as Int
+        if (row < 0 || row >= buf.height) return
+        buf.lock()
+        val (ch, cell) = try { buf.getStyledCharAt(col, row) } finally { buf.unlock() }
+        val x = col * myCharSize.width + getInsetX()
+        val y = row * myCharSize.height
+        g.color = jc(AzothPalette.cursor)
+        g.fillRect(x, y, myCharSize.width, myCharSize.height)
+        if (ch == ' ' || ch.code < 32) return
+        val style = cell ?: TextStyle(null, null)
+        g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+        g.font = getFontToDisplay(charArrayOf(ch), 0, 1, style)
+        g.color = jc(AzothPalette.background)
+        g.drawString(ch.toString(), x, y + myCharSize.height - g.fontMetrics.descent)
     }
 
     val cellWidth get() = myCharSize.width
