@@ -34,6 +34,17 @@ internal fun IconSection(
 ) {
     SectionLabel("Icon")
     ColorField("Icon color", iconColor, IconColor::isValid, 9, swatchArgb(iconColor)) { onIconColor(it); if (IconColor.isValid(it)) onLook(look.copy(iconColor = it)) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        DialogButton("Choose SVG...", width = Fib.d144) {
+            val path = chooseSvgFile(window) ?: return@DialogButton
+            onNote(IconImport.import(path, icons, IconRaster::parses).let { r ->
+                r.error?.let { it to true } ?: run { onLook(look.copy(icon = r.name)); path.fileName.toString() to false }
+            })
+        }
+        Spacer(Modifier.width(Fib.d8))
+        DialogButton("Remove icon", enabled = look.icon != null, width = Fib.d89 + Fib.d21) { onLook(look.copy(icon = null)); onNote(null) }
+    }
+    Spacer(Modifier.height(Fib.d5))
     BundledIcons.all.forEach { icon ->
         val bytes = remember(icon) { icon.bytes() }
         val argb = IconColor.opaque(IconColor.parse(iconColor) ?: 0x6EE86A)
@@ -46,17 +57,6 @@ internal fun IconSection(
                 onNote(r.error?.let { it to true } ?: run { onLook(look.copy(icon = r.name)); icon.title to false })
             }
         }
-        Spacer(Modifier.height(Fib.d5))
-    }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        DialogButton("Choose SVG...", width = Fib.d144) {
-            val path = chooseSvgFile(window) ?: return@DialogButton
-            onNote(IconImport.import(path, icons, IconRaster::parses).let { r ->
-                r.error?.let { it to true } ?: run { onLook(look.copy(icon = r.name)); path.fileName.toString() to false }
-            })
-        }
-        Spacer(Modifier.width(Fib.d8))
-        DialogButton("Remove icon", enabled = look.icon != null, width = Fib.d89 + Fib.d21) { onLook(look.copy(icon = null)); onNote(null) }
     }
     Box(Modifier.height(Fib.d21 + Fib.d5), contentAlignment = Alignment.CenterStart) {
         note?.let { (m, bad) -> Label(m, if (bad) invalid else Chrome.dim, 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
