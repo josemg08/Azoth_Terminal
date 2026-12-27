@@ -3,6 +3,7 @@ package azoth.term
 import azoth.core.CwdOscFilter
 import azoth.core.EscapeRewriter
 import azoth.core.Platform
+import azoth.core.TabActivity
 import azoth.core.ShellStart
 import com.jediterm.core.util.TermSize
 import com.jediterm.terminal.ProcessTtyConnector
@@ -15,8 +16,9 @@ import java.nio.charset.StandardCharsets
 /**
  * One shell running in a pty4j pseudo-terminal, started in [directory]. The shell is told to report its folder
  * (see [Platform.withCwdHook]); the reports are removed from the output and passed to [onCwd] (any thread).
+ * Window titles and OSC 9;4 progress go to [activity]; [onActivity] runs after each (any thread).
  */
-class TerminalSession(command: List<String>, directory: String, onCwd: (String) -> Unit = {}, platform: Platform? = null) {
+class TerminalSession(command: List<String>, directory: String, onCwd: (String) -> Unit = {}, platform: Platform? = null, activity: TabActivity? = null, onActivity: () -> Unit = {}) {
     /** With a [platform] the shell reports its folder; without one it starts plain. */
     private val start = platform?.withCwdHook(command) ?: ShellStart(command)
 
@@ -28,7 +30,11 @@ class TerminalSession(command: List<String>, directory: String, onCwd: (String) 
         .setInitialRows(30)
         .start()
 
-    private val filter = CwdOscFilter(onCwd)
+    private val filter = CwdOscFilter(
+        onTitle = { activity?.onTitle(it); onActivity() },
+        onProgress = { activity?.onProgress(it); onActivity() },
+        onCwd = onCwd,
+    )
     private val rewriter = EscapeRewriter(platform?.defaultColorEscapes.orEmpty())
     private val ready = StringBuilder()
 

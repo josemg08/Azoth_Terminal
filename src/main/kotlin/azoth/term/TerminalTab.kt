@@ -5,6 +5,7 @@ import azoth.colors.Palettes
 import azoth.core.TermColors
 import azoth.core.KeyAction
 import azoth.core.Platform
+import azoth.core.TabActivity
 
 /** One tab's terminal: its own shell (pty4j) and its own JediTerm widget. Lives until [close], visible or not. */
 class TerminalTab(
@@ -16,13 +17,17 @@ class TerminalTab(
     private val onCwd: (String) -> Unit = {},
     onTabKey: (KeyAction) -> Unit = {},
     watermark: Watermark? = null,
+    /** The AI-working signals (clock injectable for tests). */
+    val activity: TabActivity = TabActivity(),
+    /** A title or progress signal arrived (any thread): re-read [activity]. */
+    private val onActivity: () -> Unit = {},
 ) {
     /** The folder the shell is in now: what it last reported, else where it was started. */
     @Volatile var cwd: String = startDir
         private set
     private fun report(dir: String) { cwd = dir; javax.swing.SwingUtilities.invokeLater { onCwd(dir) } }
 
-    private fun newSession(dir: String) = TerminalSession(platform.shellCommand(), dir, ::report, platform)
+    private fun newSession(dir: String) = TerminalSession(platform.shellCommand(), dir, ::report, platform, activity, onActivity)
     private var current = newSession(startDir)
     private var closed = false
     private val shellTimer: javax.swing.Timer

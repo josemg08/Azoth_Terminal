@@ -4,9 +4,14 @@ package azoth.core
  * Finds the shell's folder reports in its output and hides them from the screen. Two forms:
  * `ESC ] 9 ; 9 ; "C:\dir" ST` (ConEmu style), `ESC ] 7 ; file://host/C:/dir ST`, and our own title marker
  * `ESC ] 0 ; AZOTHCWD:C:\dir ST`.
+ * Window titles (OSC 0 and 2) are passed to [onTitle] and still shown; OSC 9;4 progress reports go to [onProgress] and are hidden.
  * ST is BEL or `ESC \`. Everything else passes through untouched. A report split across chunks is held until it ends.
  */
-class CwdOscFilter(private val onCwd: (String) -> Unit) {
+class CwdOscFilter(
+    private val onTitle: (String) -> Unit = {},
+    private val onProgress: (Int) -> Unit = {},
+    private val onCwd: (String) -> Unit,
+) {
     private val held = StringBuilder()
 
     /** Returns [chunk] without the folder reports; calls [onCwd] for each one found. May return "" while holding a partial report. */
@@ -31,7 +36,7 @@ class CwdOscFilter(private val onCwd: (String) -> Unit) {
         }
     }
 
-    /** Held text is "ESC ] body" so far: can it still become a 7; or 9;9; report? */
+    /** Held text is "ESC ] body" so far: can it still become a report or a title? */
     private fun couldMatch(): Boolean {
         val body = held.substring(2)
         return prefixes.any { it.startsWith(body) || body.startsWith(it) }
@@ -40,7 +45,15 @@ class CwdOscFilter(private val onCwd: (String) -> Unit) {
     private fun finish(bodyEnd: Int, out: StringBuilder) {
         val body = held.substring(2, bodyEnd)
         val cwd = parse(body)
-        if (cwd != null) { held.setLength(0); onCwd(cwd) } else release(out)
+        val progress = TabActivity.progressState(body)
+        when {
+            cwd != null -> { held.setLength(0); onCwd(cwd) }
+            progress != null -> { held.setLength(0); onProgress(progress) }
+            else -> {
+                if (body.startsWith("0;") || body.startsWith("2;")) onTitle(body.substring(2))
+                release(out)
+            }
+        }
     }
 
     private fun release(out: StringBuilder) { out.append(held); held.setLength(0) }
@@ -52,7 +65,7 @@ class CwdOscFilter(private val onCwd: (String) -> Unit) {
 
         /** The window-title form: the console layer in use (winpty) drops OSC 9;9 but passes the title, so our hook sets it too. */
         const val TITLE_MARKER = "AZOTHCWD:"
-        private val prefixes = listOf("7;", "9;9;", "0;$TITLE_MARKER")
+        private val prefixes = listOf("7;", "9;9;", "9;4;", "0;", "2;")
 
         /** The folder in an OSC body ("9;9;..." or "7;file://..."), or null when it is not a folder report. */
         fun parse(body: String): String? {
