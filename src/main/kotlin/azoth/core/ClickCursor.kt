@@ -20,6 +20,14 @@ object ClickCursor {
         return dx * dx + dy * dy <= TOLERANCE.toDouble() * TOLERANCE
     }
 
+    /**
+     * On the alternate screen a click may move the cursor only in a program that tracks the mouse and whose cursor row
+     * is an input row: a heavy right-angle-bracket or ">" then a space or no-break space (Claude Code's prompt box uses the no-break one).
+     * ConPTY passes the alternate screen through, so Claude Code lives there.
+     */
+    fun isAppInputRow(mouseTracking: Boolean, cursorRowText: String) =
+        mouseTracking && cursorRowText.length > 1 && cursorRowText[0] in "\u276F>" && cursorRowText[1] in " \u00A0"
+
     /** Rows of the input that contains [cursorRow]: wrapped rows chained together. */
     fun inputBlock(cursorRow: Int, rows: Int, wrapsToNext: (Int) -> Boolean): IntRange {
         var top = cursorRow

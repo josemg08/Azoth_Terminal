@@ -37,7 +37,6 @@ class ClickCursorHandler(
     }
 
     private fun moveCursorTo(x: Int, y: Int) {
-        if (buf.isUsingAlternateBuffer) return
         if (panel.verticalScrollModel.value != 0) return
         if (panel.cellWidth <= 0 || panel.cellHeight <= 0) return
         val cols = buf.width
@@ -50,6 +49,8 @@ class ClickCursorHandler(
             lock()
             try {
                 val text = { r: Int -> if (r in 0 until rows) getLine(r).text else "" }
+                // Full-screen programs (vim, less) keep their own mouse; only a TUI that tracks the mouse and shows an input row (Claude Code) gets arrows.
+                if (isUsingAlternateBuffer && !ClickCursor.isAppInputRow(panel.mouseReporting, text(cursorRow))) return
                 val join = { r: Int -> ClickCursor.joinOf(text, { x -> getLine(x).isWrapped }, r, cols) }
                 val block = ClickCursor.inputBlockJoined(cursorRow, rows, join)
                 val info = block.map { r ->

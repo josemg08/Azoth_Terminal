@@ -156,4 +156,12 @@ class SelectionRegressionTest {
         assertTrue(!ClickCursor.isArrowsOnly(ClickCursor.LEFT + "\u0002"))
         assertTrue(!ClickCursor.isArrowsOnly(""))
     }
+
+    @Test fun alternateScreenInputRowNeedsMouseTrackingAndPrompt() {
+        assertTrue(ClickCursor.isAppInputRow(true, "\u276F hello"))
+        assertTrue(ClickCursor.isAppInputRow(true, "\u276F\u00A0hello"))
+        assertTrue(ClickCursor.isAppInputRow(true, "> hello"))
+        assertTrue(!ClickCursor.isAppInputRow(false, "\u276F hello"))
+        assertTrue(!ClickCursor.isAppInputRow(true, "~ vim line"))
+    }
 }
