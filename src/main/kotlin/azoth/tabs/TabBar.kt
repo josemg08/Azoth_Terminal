@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.onClick
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -36,16 +35,6 @@ import androidx.compose.foundation.PointerMatcher
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.window.DialogWindow
-import androidx.compose.ui.window.WindowPosition
-import androidx.compose.ui.window.rememberDialogState
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import azoth.ui.hexColor
 import azoth.core.IconColor
@@ -66,13 +55,15 @@ fun TabBar(c: TabsController) {
     var menuFor by remember { mutableStateOf<Int?>(null) }
     var menuAt by remember { mutableStateOf(java.awt.Point()) }
     var paletteFor by remember { mutableStateOf<Int?>(null) }
+    val drag = remember { TabDragState() }
+    EscapeCancelsDrag(drag)
     Row(
         Modifier.fillMaxWidth().height(Fib.d34).background(Chrome.black),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState())) {
-            for (t in c.list.tabs) {
-                Box {
+            for ((i, t) in c.list.tabs.withIndex()) {
+                Box(Modifier.tabDrag(i, c, drag)) {
                     TabCell(t, active = t.id == c.list.activeId, c = c, onMenu = { menuAt = java.awt.MouseInfo.getPointerInfo().location; menuFor = t.id })
                     if (menuFor == t.id) TabMenu(t, menuAt, c, onDismiss = { menuFor = null }, onColors = { paletteFor = t.id })
                     if (paletteFor == t.id) PaletteMenu(t, menuAt, c, onDismiss = { paletteFor = null })

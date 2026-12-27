@@ -47,6 +47,9 @@ class TabsController(
     fun pin(id: Int) = session.pin(id)
     fun unpin(id: Int) = session.unpin(id)
 
+    /** Drag-reorder: the new order is saved by the same sync as any other change. */
+    fun move(id: Int, to: Int) = session.move(id, to)
+
     /** The x button and the menu: a pinned tab goes to the confirm dialog first. */
     fun requestClose(id: Int) { if (list.needsConfirm(id)) dialogs.confirmClose = id else close(id) }
     fun close(id: Int) { dialogs.confirmClose = null; session.close(id) }

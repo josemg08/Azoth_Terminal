@@ -50,6 +50,7 @@ class TabSession(
     fun select(id: Int) = apply(list.select(id))
     fun pin(id: Int) = apply(list.pin(id))
     fun unpin(id: Int) = apply(list.unpin(id))
+    fun move(id: Int, to: Int) { val new = list.move(id, to); if (new !== list) apply(new) }
     fun close(id: Int) = apply(list.close(id, title(home)))
 
     /** Open [e] in [dir] as a new tab (or switch to it when it is already open). */
