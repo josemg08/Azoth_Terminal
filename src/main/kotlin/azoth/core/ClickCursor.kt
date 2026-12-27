@@ -1,6 +1,5 @@
 package azoth.core
 
-import azoth.term.cells
 
 /** Pure maths for click-to-cursor at the prompt. Rows and columns are 0-based screen cells. */
 object ClickCursor {
