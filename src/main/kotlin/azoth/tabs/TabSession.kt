@@ -7,6 +7,7 @@ import azoth.colors.Palettes
 import azoth.core.HistoryEntry
 import azoth.core.KeyAction
 import azoth.core.Platform
+import azoth.core.Reopen
 import azoth.core.RestorePlan
 import azoth.core.RestoreTab
 import azoth.core.TabList
@@ -26,6 +27,7 @@ class TabSession(
     plan: RestorePlan?,
     private val look: LookController,
     val terminals: MutableMap<Int, TerminalTab>,
+    private val exists: (String) -> Boolean,
     private val onClosing: (TabState) -> Unit,
     private val onChange: () -> Unit,
 ) {
@@ -60,6 +62,20 @@ class TabSession(
         val id = added.activeId
         specs[id] = RestoreTab(e, dir)
         apply(if (e.pinned) added.pin(id) else added)
+    }
+
+    /**
+     * New tab right after [id] (unpinned, active) with a fresh shell in that tab's current folder (its start folder, else home,
+     * when that is gone) and a copy of its colours and look. Its name comes from the folder like any tab (there is no rename).
+     */
+    fun duplicate(id: Int) {
+        val src = terminals[id] ?: return
+        val dir = Reopen.startDirectory(src.cwd, src.startDir, home, exists)
+        val added = list.duplicate(id, title(dir))
+        if (added === list) return
+        val c = look.colorsOf(id)
+        specs[added.activeId] = RestoreTab(HistoryEntry(UUID.randomUUID().toString(), title(dir), dir, c.colors, c.paletteName, c.basedOn, false, System.currentTimeMillis(), true, c.look), dir)
+        apply(added)
     }
 
     /** App ends: end the shells. */

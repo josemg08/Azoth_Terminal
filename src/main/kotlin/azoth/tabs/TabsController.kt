@@ -26,7 +26,7 @@ class TabsController(
     val look = LookController(colors, icons, terminals, ::sync)
     private val loaded = historyStore.load()
     private val session = TabSession(
-        platform, shell, home, RestorePlan.of(loaded, exists, home), look, terminals,
+        platform, shell, home, RestorePlan.of(loaded, exists, home), look, terminals, exists,
         onClosing = { history.closed(it); if (dialogs.customizing == it.id) dialogs.customizing = null },
         onChange = ::sync,
     )
@@ -46,6 +46,9 @@ class TabsController(
     fun select(id: Int) = session.select(id)
     fun pin(id: Int) = session.pin(id)
     fun unpin(id: Int) = session.unpin(id)
+
+    /** Right-click "Duplicate tab": a fresh shell in the same folder and look, right after tab [id]. */
+    fun duplicate(id: Int) = session.duplicate(id)
 
     /** Drag-reorder: the new order is saved by the same sync as any other change. */
     fun move(id: Int, to: Int) = session.move(id, to)

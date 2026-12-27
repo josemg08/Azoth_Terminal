@@ -10,7 +10,8 @@ import azoth.core.Platform
 class TerminalTab(
     private val platform: Platform,
     colors: TermColors = Palettes.azoth.colors,
-    startDir: String = platform.homeDir(),
+    /** The folder the shell was started in. */
+    val startDir: String = platform.homeDir(),
     /** The shell's folder each time it reports one (EDT). */
     private val onCwd: (String) -> Unit = {},
     onTabKey: (KeyAction) -> Unit = {},

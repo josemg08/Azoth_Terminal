@@ -134,8 +134,9 @@ private fun TabIcon(look: TabLook, c: TabsController) {
 
 @Composable
 private fun TabMenu(t: TabState, at: java.awt.Point, c: TabsController, onDismiss: () -> Unit, onColors: () -> Unit) =
-    PopupMenu(at, Fib.d233, Fib.d89 + Fib.d13 + Fib.d3, "Azoth menu", onDismiss) {
+    PopupMenu(at, Fib.d233, Fib.d89 + Fib.d34 + Fib.d13, "Azoth menu", onDismiss) {
         MenuItem(if (t.pinned) "Unpin tab" else "Pin tab") { onDismiss(); if (t.pinned) c.unpin(t.id) else c.pin(t.id) }
+        MenuItem("Duplicate tab") { onDismiss(); c.duplicate(t.id) }
         MenuItem("Change colors") { onDismiss(); onColors() }
         MenuItem("Close tab") { onDismiss(); c.requestClose(t.id) }
     }
