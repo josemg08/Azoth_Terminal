@@ -1,8 +1,6 @@
 package azoth.term
 
-import azoth.core.ClickCursor
 import azoth.core.KeyAction
-import azoth.core.PromptLine
 import azoth.core.ShellState
 import azoth.core.TermColors
 import com.jediterm.terminal.TextStyle
@@ -47,21 +45,10 @@ class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSett
 
     private fun interrupt() { ttyConnector?.write(byteArrayOf(3)) }
 
-    /** Running command, and whether the input line holds typed text (only read from the cursor row block). */
-    private fun shellState(): ShellState {
-        val running = runCatching { commandRunning() }.getOrDefault(true)
-        val buf = terminalTextBuffer
-        val typed = buf.run {
-            lock()
-            try {
-                val row = (terminal.cursorY - 1).coerceIn(0, height - 1)
-                val block = ClickCursor.inputBlock(row, height) { r -> getLine(r).isWrapped }
-                // The block's last row ends the typed text; a wrapped block means text is there.
-                block.first != block.last || PromptLine.hasTypedText(getLine(block.last).text)
-            } finally { unlock() }
-        }
-        return ShellState(running, typed)
-    }
+    private fun shellState() = ShellState(
+        running = runCatching { commandRunning() }.getOrDefault(true),
+        lineHasText = lineHasTypedText(terminalTextBuffer, terminal.cursorY),
+    )
 
     init {
         background = jc(azSettings.background)

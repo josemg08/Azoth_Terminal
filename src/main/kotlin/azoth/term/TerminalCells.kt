@@ -2,6 +2,7 @@ package azoth.term
 
 import azoth.core.ClaudeClick
 import azoth.core.ClickCursor
+import azoth.core.PromptLine
 import com.jediterm.terminal.Terminal
 import com.jediterm.terminal.model.TerminalLine
 import com.jediterm.terminal.model.TerminalTextBuffer
@@ -26,4 +27,15 @@ fun claudeInputActive(panel: AzothPanel, buf: TerminalTextBuffer, terminal: Term
             row in 0 until rows && ClaudeClick.block(row, rows) { r -> if (r in 0 until rows) getLine(r).cells(width) else "" } != null
         } finally { unlock() }
     }
+}
+
+/** Does the input line at [cursorY] (1-based) hold typed text? Only the wrapped rows around the cursor are read. Any thread. */
+fun lineHasTypedText(buf: TerminalTextBuffer, cursorY: Int): Boolean = buf.run {
+    lock()
+    try {
+        val row = (cursorY - 1).coerceIn(0, height - 1)
+        val block = ClickCursor.inputBlock(row, height) { r -> getLine(r).isWrapped }
+        // The block's last row ends the typed text; a wrapped block means text is there.
+        block.first != block.last || PromptLine.hasTypedText(getLine(block.last).text)
+    } finally { unlock() }
 }

@@ -57,29 +57,6 @@ object ClickCursor {
         return top..bottom
     }
 
-    /**
-     * Arrow keys that move the cursor to the clicked cell, or null when the click is outside the input block.
-     * [textEnd] is the cell count of the typed text from the block start, so a click past it stops at the end
-     * (a Right arrow at the end of the line could accept a PSReadLine suggestion).
-     */
-    fun keys(
-        clickRow: Int, clickCol: Int, cursorRow: Int, cursorCol: Int,
-        cols: Int, block: IntRange, textEnd: Int,
-    ): String? {
-        if (clickRow < block.first || cursorRow !in block) return null
-        val from = (cursorRow - block.first) * cols + cursorCol
-        // Below the last input row (or past the right edge): go to the end of the input.
-        val target = if (clickRow > block.last) Int.MAX_VALUE
-        else (clickRow - block.first) * cols + clickCol.coerceIn(0, cols - 1)
-        val to = minOf(target, maxOf(textEnd, from))
-        val delta = to - from
-        return when {
-            delta < 0 -> LEFT.repeat(-delta)
-            delta > 0 -> RIGHT.repeat(delta)
-            else -> null
-        }
-    }
-
     /** How a screen row connects to the next one inside one input. */
     enum class Join { NONE, WRAP, NEWLINE }
 

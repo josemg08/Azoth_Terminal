@@ -1,30 +1,18 @@
 package azoth.term
 
-import azoth.core.IconGeometry
 import azoth.core.MouseEncoding
 import azoth.core.TermColors
-import azoth.core.WheelNotches
-import azoth.core.WheelReport
-import azoth.icons.IconRaster
 import com.jediterm.terminal.TerminalColor
 import com.jediterm.terminal.TextStyle
 import com.jediterm.terminal.emulator.mouse.MouseFormat
 import com.jediterm.terminal.emulator.mouse.MouseMode
 import com.jediterm.terminal.model.StyleState
 import com.jediterm.terminal.model.TerminalTextBuffer
-import com.jediterm.terminal.ui.JediTermWidget
 import com.jediterm.terminal.ui.TerminalPanel
-import com.jediterm.terminal.ui.settings.SettingsProvider
 import java.awt.Color
-import java.awt.event.InputEvent
-import java.awt.event.KeyAdapter
-import java.awt.event.KeyEvent
-import java.awt.event.MouseAdapter
-import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import javax.swing.JPopupMenu
 import javax.swing.JScrollBar
-import javax.swing.SwingUtilities
 
 /** AWT colour from a JediTerm colour. */
 internal fun jc(c: com.jediterm.core.Color) = Color(c.red, c.green, c.blue)
@@ -70,7 +58,7 @@ class AzothPanel(private val az: AzothSettings, private val buf: TerminalTextBuf
 
     /** Set by the owner: bytes for the program (the terminal's connector). */
     var sendToProgram: (ByteArray) -> Unit = {}
-    private val notches = WheelNotches()
+    private val wheel = WheelReporter()
 
     /**
      * Normal screen: the wheel scrolls Azoth's own scrollback. Alternate screen (Claude Code's full-screen UI): never
@@ -81,12 +69,7 @@ class AzothPanel(private val az: AzothSettings, private val buf: TerminalTextBuf
         if (!buf.isUsingAlternateBuffer) return super.handleMouseWheelEvent(e, bar)
         e.consume()
         if (!mouseReporting || e.isShiftDown) return
-        val n = notches.add(e.preciseWheelRotation)
-        if (n == 0) return
-        val (col, row) = WheelReport.cell(e.x, e.y, insetXPx, cellWidth, cellHeight, buf.width, buf.height)
-        val mods = (if (e.isControlDown) WheelReport.CTRL else 0) or (if (e.isAltDown) WheelReport.ALT else 0)
-        val report = WheelReport.encode(n > 0, col, row, encoding, mods)
-        repeat(kotlin.math.abs(n)) { sendToProgram(report.toByteArray(encoding.charset)) }
+        wheel.reports(e, insetXPx, cellWidth, cellHeight, buf.width, buf.height, encoding).forEach(sendToProgram)
     }
 
     /** Right-click pastes (JediTerm would open its menu): paste, then hand back a menu that never shows. */
@@ -98,27 +81,17 @@ class AzothPanel(private val az: AzothSettings, private val buf: TerminalTextBuf
     /** JediTerm's own paste path, so bracketed paste works. */
     fun paste() { actions.firstOrNull { it.name == "Paste" }?.actionPerformed(null) }
 
+    private val watermarks = WatermarkPainter()
+    /** The picture drawn behind the text, or null. */
+    var watermark: Watermark?
+        get() = watermarks.watermark
+        set(w) { watermarks.watermark = w }
+
     /** Draws the normal paint (with the watermark behind the text), then the cursor glyph on top ([CursorGlyphPainter]). */
     override fun paintComponent(g: java.awt.Graphics) {
         val g2 = g as java.awt.Graphics2D
-        val img = watermarkImage(g2)
-        if (img == null) super.paintComponent(g)
-        else {
-            val sq = IconGeometry.centered(width, height)
-            super.paintComponent(WatermarkGraphics(g2, jc(az.background), width, height, { b -> b.drawImage(img, sq.x, sq.y, sq.size, sq.size, null); b.dispose() }))
-        }
+        watermarks.paint(g2, width, height, jc(az.background)) { super.paintComponent(it) }
         try { glyphPainter.paint(g2) } catch (_: Exception) {}
-    }
-
-    /** The picture drawn behind the text, or null: big, centered, square, 60% of the smaller side, in the icon colour. */
-    @Volatile var watermark: Watermark? = null
-
-    private fun watermarkImage(g: java.awt.Graphics2D): java.awt.image.BufferedImage? {
-        val w = watermark ?: return null
-        val size = IconGeometry.squareSize(width, height)
-        if (size <= 0) return null
-        val px = Math.ceil(size * g.transform.scaleX.coerceAtLeast(1.0)).toInt()      // device pixels, so it stays sharp when scaled
-        return IconRaster.renderFile(w.file, px, w.argb)
     }
 
     private val glyphPainter = CursorGlyphPainter(this, az, buf)

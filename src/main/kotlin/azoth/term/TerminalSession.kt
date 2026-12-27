@@ -5,13 +5,9 @@ import azoth.core.EscapeRewriter
 import azoth.core.Platform
 import azoth.core.ShellStart
 import azoth.core.TabActivity
-import com.jediterm.core.util.TermSize
-import com.jediterm.terminal.ProcessTtyConnector
 import com.jediterm.terminal.TtyConnector
 import com.pty4j.PtyProcess
 import com.pty4j.PtyProcessBuilder
-import com.pty4j.WinSize
-import java.nio.charset.StandardCharsets
 
 /**
  * One shell running in a pty4j pseudo-terminal, started in [directory]. The shell is told to report its folder
@@ -36,30 +32,7 @@ class TerminalSession(command: List<String>, directory: String, onCwd: (String) 
         onCwd = onCwd,
     )
     private val rewriter = EscapeRewriter(platform?.defaultColorEscapes.orEmpty())
-    private val ready = StringBuilder()
-
-    val connector: TtyConnector = object : ProcessTtyConnector(pty, StandardCharsets.UTF_8, command) {
-        override fun getName() = command.first()
-        override fun isConnected() = pty.isAlive
-        override fun resize(termSize: TermSize) {
-            if (pty.isAlive) pty.winSize = WinSize(termSize.columns, termSize.rows)
-        }
-
-        /** Hands out the output without the folder reports. Never returns 0 (the reader would take it as the end). */
-        override fun read(buf: CharArray, offset: Int, length: Int): Int {
-            while (ready.isEmpty()) {
-                val n = super.read(buf, offset, length)
-                if (n < 0) return n
-                ready.append(rewriter.feed(filter.feed(String(buf, offset, n))))
-            }
-            val n = minOf(length, ready.length)
-            ready.getChars(0, n, buf, offset)
-            ready.delete(0, n)
-            return n
-        }
-
-        override fun ready(): Boolean = ready.isNotEmpty() || super.ready()
-    }
+    val connector: TtyConnector = FilteredConnector(pty, command) { rewriter.feed(filter.feed(it)) }
 
     /** A command is running when the shell has a child process (the console host itself does not count). */
     fun commandRunning(): Boolean = runCatching {

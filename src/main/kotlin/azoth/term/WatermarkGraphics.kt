@@ -1,7 +1,6 @@
 package azoth.term
 
 import azoth.core.Key
-import java.awt.AlphaComposite
 import java.awt.Color
 import java.awt.Composite
 import java.awt.Font
