@@ -28,7 +28,7 @@ class LookController(
 
     /** A tab starts: its saved colours come from the history [entry], if any. Returns its look. */
     fun begin(id: Int, entry: HistoryEntry?): TabLook {
-        if (entry != null) store.set(entry.tabColors(id)) else store.remove(id)
+        if (entry != null) store.set(entry.tabColors(id).let { t -> Palettes.byName(t.paletteName)?.let { t.copy(colors = it.colors) } ?: t }) else store.remove(id) // a named palette follows the built-in one (an older yellow mapping is replaced)
         return (entry?.look ?: TabLook()).also { looks[id] = it }
     }
 

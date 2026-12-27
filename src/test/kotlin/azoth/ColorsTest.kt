@@ -31,11 +31,11 @@ class ColorsTest {
         assertEquals(Palettes.all.size, Palettes.all.map { it.name }.toSet().size)
     }
 
-    @Test fun azothDefaultKeepsGreenAccentsAndMapsYellowToGreen() {
+    @Test fun azothDefaultKeepsGreenChromeAndStandardYellow() {
         val c = Palettes.azoth.colors
         assertEquals("#000000", c.background); assertEquals("#FFFFFF", c.foreground)
         assertEquals("#6EE86A", c.cursor); assertEquals("#1F5C2E", c.selection)
-        assertEquals("#16C60C", c.ansi[3]); assertEquals("#6EE86A", c.ansi[11])
+        assertEquals("#C19C00", c.ansi[3]); assertEquals("#F9F1A5", c.ansi[11])
         assertEquals(Hex.format(AzothPalette.cursor.red shl 16 or (AzothPalette.cursor.green shl 8) or AzothPalette.cursor.blue), c.cursor)
     }
 

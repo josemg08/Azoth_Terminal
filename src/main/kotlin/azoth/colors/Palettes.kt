@@ -8,7 +8,7 @@ import azoth.core.TermColors
  *   (mbadolato), cross-checked against each theme's own palette (draculatheme.com, nordtheme.com, morhetz/gruvbox, Monokai 272822/F8F8F2/49483E).
  * - Selection colours: from the same source when it has one; Campbell, Tango Dark, Vintage and Solarized Dark have none
  *   there, so those are chosen here (dark, readable under the text colour; Solarized uses base02).
- * - Azoth default: black, white, terminal green; ANSI yellow stays mapped to green.
+ * - Azoth default: black, white, terminal green for Azoth's own chrome; the 16 ANSI colours are Campbell's, so programs (Claude Code warnings use yellow) keep their meaning.
  * Order of ANSI: black, red, green, yellow, blue, magenta, cyan, white, then the 8 bright ones.
  */
 object Palettes {
@@ -17,7 +17,7 @@ object Palettes {
 
     val azoth = p(
         "Azoth default", "#000000", "#FFFFFF", "#6EE86A", "#1F5C2E",
-        "#0C0C0C #C50F1F #13A10E #16C60C #0037DA #881798 #3A96DD #CCCCCC #767676 #E74856 #16C60C #6EE86A #3B78FF #B4009E #61D6D6 #F2F2F2",
+        "#0C0C0C #C50F1F #13A10E #C19C00 #0037DA #881798 #3A96DD #CCCCCC #767676 #E74856 #16C60C #F9F1A5 #3B78FF #B4009E #61D6D6 #F2F2F2",
     )
     val campbell = p(
         "Campbell", "#0C0C0C", "#CCCCCC", "#FFFFFF", "#3A3A3A",

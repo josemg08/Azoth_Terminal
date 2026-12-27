@@ -150,13 +150,6 @@ class SelectionRegressionTest {
         assertEquals(azoth.colors.AzothPalette.selection, st.selectionColor.background!!.toColor())
     }
 
-    @Test fun paletteHasNoYellow() {
-        for (i in 0..15) {
-            val c = azoth.colors.AzothSettings().terminalColorPalette.getForeground(com.jediterm.terminal.TerminalColor.index(i))
-            kotlin.test.assertFalse(c.red > 150 && c.green > 130 && c.blue < 120 && c.green > c.red * 0.7 && c.red - c.green < 60, "ansi $i is yellow")
-        }
-    }
-
     @Test fun mouseKeysAreOnlyArrows() {
         assertTrue(ClickCursor.isArrowsOnly(ClickCursor.LEFT.repeat(3) + ClickCursor.RIGHT))
         assertTrue(!ClickCursor.isArrowsOnly("\u0002"))
