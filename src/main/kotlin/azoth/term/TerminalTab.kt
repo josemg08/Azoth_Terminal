@@ -10,8 +10,7 @@ import azoth.core.TermColors
 class TerminalTab(
     private val platform: Platform,
     colors: TermColors = Palettes.azoth.colors,
-    /** The folder the shell was started in. */
-    val startDir: String = platform.homeDir(),
+    override val startDir: String = platform.homeDir(),
     /** The shell's folder each time it reports one (EDT). */
     private val onCwd: (String) -> Unit = {},
     onTabKey: (KeyAction) -> Unit = {},
@@ -20,9 +19,9 @@ class TerminalTab(
     val activity: TabActivity = TabActivity(),
     /** A title or progress signal arrived (any thread): re-read [activity]. */
     private val onActivity: () -> Unit = {},
-) {
-    /** The folder the shell is in now: what it last reported, else where it was started. */
-    @Volatile var cwd: String = startDir
+) : TabTerminal {
+    /** What the shell last reported, else where it was started. */
+    @Volatile override var cwd: String = startDir
         private set
     private fun report(dir: String) { cwd = dir; javax.swing.SwingUtilities.invokeLater { onCwd(dir) } }
 
@@ -51,19 +50,23 @@ class TerminalTab(
         }
     }
 
+    override val busy: Boolean get() = activity.busy
+    override val view: javax.swing.JComponent get() = widget
+    override fun focus() { widget.terminalPanel.requestFocusInWindow() }
+
     /** The colours this terminal shows right now. */
     var colors: TermColors = colors
         private set
 
     /** Show [c] live, including text already on screen. Any thread. */
-    fun applyColors(c: TermColors) {
+    override fun applyColors(c: TermColors) {
         colors = c
         if (javax.swing.SwingUtilities.isEventDispatchThread()) widget.applyColors(c)
         else javax.swing.SwingUtilities.invokeLater { widget.applyColors(c) }
     }
 
     /** Show or remove the background icon. Any thread. */
-    fun applyWatermark(w: Watermark?) {
+    override fun applyWatermark(w: Watermark?) {
         if (javax.swing.SwingUtilities.isEventDispatchThread()) widget.applyWatermark(w)
         else javax.swing.SwingUtilities.invokeLater { widget.applyWatermark(w) }
     }
@@ -75,11 +78,16 @@ class TerminalTab(
     }
 
     /** End the shell and release the widget. Safe to call twice. */
-    fun close() {
+    override fun close() {
         if (closed) return
         closed = true
         shellTimer.stop()
         widget.close()
         current.close()
     }
+}
+
+/** The real terminals: a pty shell and a JediTerm widget each. */
+fun terminalTabs(platform: Platform): TerminalFactory = { s ->
+    TerminalTab(platform, s.colors, s.startDir, s.onCwd, s.onTabKey, s.watermark, onActivity = s.onActivity)
 }

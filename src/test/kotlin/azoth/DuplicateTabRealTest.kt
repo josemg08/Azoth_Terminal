@@ -2,6 +2,7 @@ package azoth
 
 import azoth.app.TabsController
 import azoth.core.Platform
+import azoth.term.TerminalTab
 import azoth.core.TabLook
 import azoth.platform.WindowsPlatform
 import azoth.storage.HistoryStore
@@ -23,7 +24,7 @@ class DuplicateTabRealTest {
 
     /** Type a cd into the tab's shell and wait until the tracked folder is [dir]. */
     private fun cd(c: TabsController, id: Int, dir: File) {
-        c.terminals.getValue(id).widget.ttyConnector!!.write("cd '${dir.path}'\r")
+        (c.terminals.getValue(id) as TerminalTab).widget.ttyConnector!!.write("cd '${dir.path}'\r")
         waitFor("cwd of tab $id = $dir") { cwdOf(c, id) == dir.canonicalFile }
     }
 

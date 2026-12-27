@@ -9,7 +9,7 @@ import azoth.core.TabLook
 import azoth.core.TermColors
 import azoth.storage.ColorStore
 import azoth.storage.IconStore
-import azoth.term.TerminalTab
+import azoth.term.TabTerminal
 import azoth.term.Watermark
 import androidx.compose.runtime.mutableStateMapOf
 
@@ -17,7 +17,7 @@ import androidx.compose.runtime.mutableStateMapOf
 class LookController(
     private val store: ColorStore,
     val icons: IconStore,
-    private val terminals: Map<Int, TerminalTab>,
+    private val terminals: Map<Int, TabTerminal>,
     private val onSaved: () -> Unit,
 ) {
     /** The look each tab shows right now, including an unapplied preview from Customize (the tab bar reads this). What is saved is [colorsOf]. */

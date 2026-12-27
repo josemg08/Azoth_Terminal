@@ -10,7 +10,9 @@ import azoth.core.RestoreTab
 import azoth.core.TabList
 import azoth.core.TabState
 import azoth.core.TabTitle
-import azoth.term.TerminalTab
+import azoth.term.TabTerminal
+import azoth.term.TerminalFactory
+import azoth.term.TerminalStart
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,7 +28,8 @@ class TabSession(
     private val home: String,
     plan: RestorePlan?,
     private val look: LookController,
-    val terminals: MutableMap<Int, TerminalTab>,
+    val terminals: MutableMap<Int, TabTerminal>,
+    private val newTerminal: TerminalFactory,
     private val exists: (String) -> Boolean,
     private val onClosing: (TabState) -> Unit,
     private val onChange: () -> Unit,
@@ -54,7 +57,7 @@ class TabSession(
     private val busyTimer = javax.swing.Timer(1000) { refreshBusy() }
 
     private fun refreshBusy() {
-        val now = terminals.filterValues { it.activity.busy }.keys
+        val now = terminals.filterValues { it.busy }.keys
         if (now != busy) busy = now
         if (now.isEmpty()) busyTimer.stop() else if (!busyTimer.isRunning) busyTimer.start()
     }
@@ -112,12 +115,11 @@ class TabSession(
     private fun startTab(id: Int) {
         val spec = specs.remove(id)
         entryIds[id] = spec?.entry?.id ?: UUID.randomUUID().toString()
-        terminals[id] = TerminalTab(
-            platform,
+        terminals[id] = newTerminal(TerminalStart(
             colors = spec?.entry?.colors ?: Palettes.azoth.colors,
             watermark = look.watermarkOf(look.begin(id, spec?.entry)),
-            onActivity = { javax.swing.SwingUtilities.invokeLater(::refreshBusy) },
             startDir = spec?.dir ?: duplicateDirs.remove(id) ?: home,
+            onActivity = { javax.swing.SwingUtilities.invokeLater(::refreshBusy) },
             onCwd = { d -> if (list.tabs.any { it.id == id }) { list = list.rename(id, title(d)); onChange() } },
             onTabKey = { a -> when (a) {
                 KeyAction.NewTab -> newTab()
@@ -125,6 +127,6 @@ class TabSession(
                 KeyAction.PrevTab -> select(list.previous().activeId)
                 else -> {}
             } },
-        )
+        ))
     }
 }

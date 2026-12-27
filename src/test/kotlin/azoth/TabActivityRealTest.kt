@@ -1,5 +1,6 @@
 package azoth
 
+import azoth.term.TerminalTab
 import azoth.app.TabsController
 import azoth.core.Platform
 import azoth.platform.WindowsPlatform
@@ -23,8 +24,8 @@ class TabActivityRealTest {
         try {
             val a = c.list.activeId
             c.newTab(); val b = c.list.activeId
-            val tty = c.terminals.getValue(a).widget.ttyConnector!!
-            waitFor("shell up") { c.terminals.getValue(a).widget.terminalTextBuffer.getScreenLines().contains("PS ") }
+            val tty = (c.terminals.getValue(a) as TerminalTab).widget.ttyConnector!!
+            waitFor("shell up") { (c.terminals.getValue(a) as TerminalTab).widget.terminalTextBuffer.getScreenLines().contains("PS ") }
             tty.write("\$e=[char]27; [Console]::Out.Write(\"\$e]9;4;3\$e\\\"); 'x'\r")
             waitFor("tab a busy") { a in c.busy }
             assertFalse(b in c.busy)

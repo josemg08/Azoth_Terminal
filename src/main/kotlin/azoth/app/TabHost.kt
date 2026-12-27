@@ -1,6 +1,6 @@
 package azoth.app
 
-import azoth.term.TerminalTab
+import azoth.term.TabTerminal
 import azoth.ui.Fib
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,23 +23,23 @@ class TabHost {
     val panel = JPanel(cards).apply { background = AwtColor.BLACK }
     private val known = mutableSetOf<Int>()
 
-    fun sync(tabs: Map<Int, TerminalTab>, activeId: Int) {
-        for ((id, t) in tabs) if (known.add(id)) panel.add(t.widget, id.toString())
+    fun sync(tabs: Map<Int, TabTerminal>, activeId: Int) {
+        for ((id, t) in tabs) if (known.add(id)) panel.add(t.view, id.toString())
         cards.show(panel, activeId.toString())
-        tabs[activeId]?.widget?.let { w -> SwingUtilities.invokeLater { w.terminalPanel.requestFocusInWindow() } }
+        tabs[activeId]?.let { t -> SwingUtilities.invokeLater { t.focus() } }
         panel.revalidate(); panel.repaint()
     }
 
     /** Take a closed tab's widget out of the panel. */
-    fun remove(id: Int, t: TerminalTab) {
+    fun remove(id: Int, t: TabTerminal) {
         known.remove(id)
-        panel.remove(t.widget)
+        panel.remove(t.view)
         panel.revalidate(); panel.repaint()
     }
 }
 
 @Composable
-fun TabHostView(host: TabHost, tabs: Map<Int, TerminalTab>, activeId: Int, modifier: Modifier = Modifier) {
+fun TabHostView(host: TabHost, tabs: Map<Int, TabTerminal>, activeId: Int, modifier: Modifier = Modifier) {
     SwingPanel(
         factory = { host.panel },
         modifier = modifier.fillMaxSize().background(Color.Black).padding(Fib.d5),

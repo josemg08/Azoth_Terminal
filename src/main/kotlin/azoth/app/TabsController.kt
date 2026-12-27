@@ -6,7 +6,9 @@ import azoth.core.TabTitle
 import azoth.storage.ColorStore
 import azoth.storage.HistoryStore
 import azoth.storage.IconStore
-import azoth.term.TerminalTab
+import azoth.term.TabTerminal
+import azoth.term.TerminalFactory
+import azoth.term.terminalTabs
 import androidx.compose.runtime.mutableStateMapOf
 import java.io.File
 
@@ -20,13 +22,14 @@ class TabsController(
     exists: (String) -> Boolean = { File(it).isDirectory },
     now: () -> Long = System::currentTimeMillis,
     home: String = platform.homeDir(),
+    newTerminal: TerminalFactory = terminalTabs(platform),
 ) {
     val dialogs = DialogState()
-    val terminals = mutableStateMapOf<Int, TerminalTab>()
+    val terminals = mutableStateMapOf<Int, TabTerminal>()
     val look = LookController(colors, icons, terminals, ::sync)
     private val loaded = historyStore.load()
     private val session = TabSession(
-        platform, shell, home, RestorePlan.of(loaded, exists, home), look, terminals, exists,
+        platform, shell, home, RestorePlan.of(loaded, exists, home), look, terminals, newTerminal, exists,
         onClosing = { history.closed(it); if (dialogs.customizing == it.id) dialogs.customizing = null },
         onChange = ::sync,
     )
