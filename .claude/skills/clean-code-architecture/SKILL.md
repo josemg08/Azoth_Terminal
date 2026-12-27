@@ -1,9 +1,12 @@
 ---
 name: clean-code-architecture
-description: Analyse or build any code project with clean architecture, small single-responsibility classes and reusable pieces. Use when starting a code project (app, game, library, tool), reviewing an existing one, adding a feature, or when a class or file is getting big.
+description: Analyse or build any code project with clean architecture, small single-responsibility classes and reusable pieces. Use when starting a code project (app, game, library, tool), reviewing an existing one, adding a feature, when a class or file is getting big, or when writing or updating the short architecture docs that help agents find code.
 ---
 
 Applies to every code project. Combine with `ponytail` (shortest working code) when the project has it. Ask the Superpowers/ponytail question from `Mimir/CLAUDE.md` first for big projects.
+
+If the project has an `ARCHITECTURE.md`, read it first, then only the doc of the feature you are changing. Its rules
+(class size, who decides a split) win over the ones here.
 
 ## A. Analyse (existing project, read-only first)
 1. List files with line counts. List classes and functions over ~40 lines.
@@ -24,7 +27,7 @@ Applies to every code project. Combine with `ponytail` (shortest working code) w
 5. Write the test with the code. Keep tests green after every step.
 
 ## C. Size rules (hard triggers)
-- Class over ~150 lines, function over ~40, constructor with more than ~5 dependencies, or a class that needs "and" to describe it: split before adding more.
+- Class over ~200 lines, function over ~40, constructor with more than ~5 dependencies, or a class that needs "and" to describe it: split before adding more.
 - UI file that also does file import, parsing or validation: move that logic to core.
 - Same code in 2 places: extract it once, in the lowest layer that can own it.
 
@@ -35,7 +38,11 @@ Applies to every code project. Combine with `ponytail` (shortest working code) w
 4. The old class becomes a thin facade that composes the pieces, or disappears.
 5. Run the tests after each extraction. One extraction per commit.
 
-## E. Never
+## E. Docs for agents
+- Asked for architecture docs, or finishing a new project's first features: follow `references/architecture-docs.md`.
+- A change that adds, renames, moves or removes a class updates its doc in the same change.
+
+## F. Never
 - Rewrite everything at once. Small steps, tests green each time.
 - Add an interface with only one implementation and no test or port reason (see `ponytail`).
 - Leave dead code, debug logging or copy-pasted blocks behind.
