@@ -1,6 +1,14 @@
 # Changelog
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.0.4] - 2026-12-27
+### Fixed
+- Colours that programs ask for are kept as requested (Claude Code truecolor and 256-colour, bold, dim, italic): shells now run on ConPTY and get COLORTERM=truecolor.
+- The Azoth default palette uses standard ANSI colours, so a program's yellow stays yellow.
+- The first prompt and all default text follow the chosen palette (no more black on white at start, no yellow PowerShell text); a palette change recolours the text already on screen.
+- PowerShell command highlighting starts in the default text colour.
+- A pinned tab keeps its full width and name, and the pin takes the tab icon's colour when the tab has an icon.
+
 ## [1.0.3] - 2026-12-27
 ### Added
 - Customize > Icon: the Azoth symbol ships with the app and is offered as a ready choice (with preview), below Choose SVG..., which still opens any SVG from the PC.

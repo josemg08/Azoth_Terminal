@@ -12,6 +12,7 @@
 - **Tabs**, each with its own terminal. **Pin** the ones you keep.
 - **Colours per tab**: 10 terminal palettes (Campbell, One Half Dark, Tango, Solarized, Gruvbox, Dracula, Nord, Monokai, Vintage, Azoth) and a full **Customize** screen (background, text, 16 ANSI colours, tab colours).
 - **Icon and watermark per tab**: pick an SVG, it shows on the tab and faintly behind the text.
+- **Programs keep their colours**: Claude Code's truecolor, 256-colour, bold and dim text show exactly as requested; palettes only set the base colours.
 - **History**: reopen a closed terminal in the same folder, with the same colours. Tabs are restored on startup.
 - **Safe keys**: pressing Ctrl never closes the terminal or ends the shell.
 - **Normal editing**: click to place the cursor, Ctrl+C copies when text is selected, Ctrl+V and right-click paste.
