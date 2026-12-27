@@ -1,6 +1,7 @@
 package azoth.term
 
 import azoth.colors.AzothPalette
+import azoth.ui.Fib
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.Graphics
@@ -14,32 +15,42 @@ import javax.swing.plaf.basic.BasicScrollBarUI
 
 private fun awt(c: com.jediterm.core.Color) = Color(c.red, c.green, c.blue)
 
-/** Thin dark scrollbar: black track, grey thumb (brighter on hover/drag). Width is a Fibonacci step (8). */
+/**
+ * Terminal scrollbar: pure black track, grey thumb (lighter on hover and while dragged), no arrow buttons, Fibonacci
+ * width (13). The colours are fixed, not part of the palette. No thumb when there is nothing to scroll.
+ */
 class DarkScrollBarUI : BasicScrollBarUI() {
-    private val grey = awt(AzothPalette.grey)
     override fun createDecreaseButton(orientation: Int) = zeroButton()
     override fun createIncreaseButton(orientation: Int) = zeroButton()
     private fun zeroButton() = JButton().apply { preferredSize = Dimension(0, 0); isFocusable = false }
     override fun getPreferredSize(c: JComponent) = Dimension(WIDTH, WIDTH)
 
     override fun paintTrack(g: Graphics, c: JComponent, r: Rectangle) {
-        g.color = awt(AzothPalette.background)
+        g.color = TRACK
         g.fillRect(r.x, r.y, r.width, r.height)
     }
 
     override fun paintThumb(g: Graphics, c: JComponent, r: Rectangle) {
         if (r.isEmpty || !scrollbar.isEnabled) return
-        val alpha = if (isDragging || isThumbRollover) 170 else 100
-        (g as Graphics2D).color = Color(grey.red, grey.green, grey.blue, alpha)
-        g.fillRect(r.x + 2, r.y, r.width - 3, r.height)
+        g.color = if (isDragging || isThumbRollover) THUMB_ACTIVE else THUMB
+        g.fillRect(r.x + INSET, r.y, r.width - 2 * INSET, r.height)
     }
 
-    companion object { const val WIDTH = 8 }
+    companion object {
+        val WIDTH = Fib.d13.value.toInt()
+        private const val INSET = 2
+        val TRACK = Color(0x000000)
+        val THUMB = Color(0x808080)
+        val THUMB_ACTIVE = Color(0x9A9A9A)
+    }
 }
 
-fun darkScrollBar() = JScrollBar().apply {
+/** A click on the track moves one page (the visible rows less one). */
+fun darkScrollBar() = object : JScrollBar() {
+    override fun getBlockIncrement(direction: Int) = (model.extent - 1).coerceAtLeast(1)
+}.apply {
     setUI(DarkScrollBarUI())
-    background = awt(AzothPalette.background)
+    background = DarkScrollBarUI.TRACK
     isOpaque = true
 }
 
