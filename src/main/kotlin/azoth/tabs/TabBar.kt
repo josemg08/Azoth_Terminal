@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -87,45 +86,6 @@ fun TabBar(c: TabsController) {
             contentAlignment = Alignment.Center,
         ) { Label("HISTORY", color = Chrome.green, fontFamily = mono, fontSize = 12.sp) }
     }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () -> Unit) {
-    val src = remember { MutableInteractionSource() }
-    val hovered by src.collectIsHoveredAsState()
-    val look = c.look.looks[t.id] ?: TabLook()
-    val busy = t.id in c.busy
-    val bg = hexColor(if (active) look.tabBackground else if (hovered) TabShade.hoverBg(look) else TabShade.inactiveBg(look))
-    val textColor = hexColor(if (active) look.tabText else TabShade.inactiveText(look))
-    Box(
-        Modifier.width(Fib.d144).height(Fib.d34).hoverable(src).background(bg)
-            .clickable { c.select(t.id) }
-            .onClick(matcher = PointerMatcher.mouse(PointerButton.Secondary)) { c.select(t.id); onMenu() },
-    ) {
-        Row(Modifier.fillMaxWidth().height(Fib.d34).padding(horizontal = Fib.d8), verticalAlignment = Alignment.CenterVertically) {
-            TabIcon(look, c)
-            if (t.pinned && busy) { TabSpinner(spinnerColor(look)); Spacer(Modifier.width(Fib.d5)) }
-            else if (t.pinned) Label("◆ ", color = look.pinArgb()?.let(::Color) ?: Chrome.green, fontFamily = mono, fontSize = 11.sp)
-            Label(
-                t.title, color = textColor, fontFamily = mono, fontSize = 13.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-            )
-            if (!t.pinned) TabCloseSlot(busy, look, bg, textColor) { c.requestClose(t.id) }
-        }
-        if (active) Box(Modifier.fillMaxWidth().height(Fib.d2).background(Chrome.green).align(Alignment.BottomStart))
-    }
-}
-
-/** The small icon on the left of the tab name: the tab's SVG in the icon colour, fully opaque, 21 dp. Nothing when the tab has no icon. */
-@Composable
-private fun TabIcon(look: TabLook, c: TabsController) {
-    val file = c.look.icons.path(look.icon) ?: return
-    val argb = IconColor.opaque(IconColor.parse(look.iconColor) ?: return)
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
-    val px = Math.ceil(21 * density.toDouble()).toInt()
-    val bmp = remember(file, px, argb) { IconRaster.renderFile(file, px, argb)?.toComposeImageBitmap() } ?: return
-    androidx.compose.foundation.Image(bmp, contentDescription = null, modifier = Modifier.padding(end = Fib.d5).size(Fib.d21))
 }
 
 @Composable
