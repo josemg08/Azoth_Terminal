@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -64,13 +65,15 @@ fun CustomizeScreen(
     var iconColor by remember { mutableStateOf(initialLook.iconColor) }
     var iconNote by remember { mutableStateOf<Pair<String, Boolean>?>(if (initialLook.icon != null) "Current icon" to false else null) }
     val allValid = texts.all(Hex::isValid) && Hex.isValid(tabBg) && Hex.isValid(tabText) && IconColor.isValid(iconColor)
-    fun cancel() { onPreview(initial, initialLook); onCancel() }
+    val picker = remember { ColorPickerHost() }
+    fun cancel() { picker.dismiss(); onPreview(initial, initialLook); onCancel() }
     fun setLook(l: TabLook) { look = l; onPreview(committed, l) }
     fun edit(i: Int, v: String) {
         texts[i] = v
         if (Hex.isValid(v)) { committed = committed.withField(i, v); onPreview(committed, look) }
     }
     fun reset() {
+        picker.dismiss()
         val c = resetTo.colors
         committed = c
         c.fields().forEachIndexed { i, v -> texts[i] = v }
@@ -86,32 +89,35 @@ fun CustomizeScreen(
         title = "Azoth - Change colors", resizable = false,
     ) {
         DisposableEffect(window) { platform.darkTitleBar(window.windowHandle); onDispose {} }
-        Column(
-            Modifier.fillMaxSize().background(Chrome.black).padding(Fib.d21)
-                .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { cancel(); true } else false },
-        ) {
-            Label("Colors for tab: $tabTitle", Chrome.text, 16.sp)
-            Spacer(Modifier.height(Fib.d3))
-            Label("Changes show live in the terminal. Hex as #RRGGBB.", Chrome.dim, 12.sp)
-            Spacer(Modifier.height(Fib.d13))
-            MainColorsSection(texts, ::edit)
-            Spacer(Modifier.height(Fib.d8))
-            Row(Modifier.fillMaxWidth()) {
-                Column(Modifier.weight(1f)) { TabColorsSection(look, tabBg, tabText, { tabBg = it }, { tabText = it }, ::setLook) }
-                Spacer(Modifier.width(Fib.d21))
-                Column(Modifier.weight(1f)) { IconSection(window, icons, look, iconColor, iconNote, { iconColor = it }, { iconNote = it }, ::setLook) }
-            }
-            Spacer(Modifier.height(Fib.d8))
-            SectionLabel("ANSI colors")
-            AnsiGrid(texts, ::edit)
-            Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                DialogButton("Reset to palette", onClick = ::reset)
-                Label("  ${resetTo.name}", Chrome.dim, 12.sp)
+        ColorPickerLayer(picker, window)
+        CompositionLocalProvider(LocalColorPicker provides picker) {
+            Column(
+                Modifier.fillMaxSize().background(Chrome.black).padding(Fib.d21)
+                    .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { cancel(); true } else false },
+            ) {
+                Label("Colors for tab: $tabTitle", Chrome.text, 16.sp)
+                Spacer(Modifier.height(Fib.d3))
+                Label("Changes show live in the terminal. Hex as #RRGGBB.", Chrome.dim, 12.sp)
+                Spacer(Modifier.height(Fib.d13))
+                MainColorsSection(texts, ::edit)
+                Spacer(Modifier.height(Fib.d8))
+                Row(Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) { TabColorsSection(look, tabBg, tabText, { tabBg = it }, { tabText = it }, ::setLook) }
+                    Spacer(Modifier.width(Fib.d21))
+                    Column(Modifier.weight(1f)) { IconSection(window, icons, look, iconColor, iconNote, { iconColor = it }, { iconNote = it }, ::setLook) }
+                }
+                Spacer(Modifier.height(Fib.d8))
+                SectionLabel("ANSI colors")
+                AnsiGrid(texts, ::edit)
                 Spacer(Modifier.weight(1f))
-                DialogButton("Cancel", onClick = ::cancel)
-                Spacer(Modifier.width(Fib.d13))
-                DialogButton("Apply", enabled = allValid, strong = true) { onApply(committed, look) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    DialogButton("Reset to palette", onClick = ::reset)
+                    Label("  ${resetTo.name}", Chrome.dim, 12.sp)
+                    Spacer(Modifier.weight(1f))
+                    DialogButton("Cancel", onClick = ::cancel)
+                    Spacer(Modifier.width(Fib.d13))
+                    DialogButton("Apply", enabled = allValid, strong = true) { picker.dismiss(); onApply(committed, look) }
+                }
             }
         }
     }

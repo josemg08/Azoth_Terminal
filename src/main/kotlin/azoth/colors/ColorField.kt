@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,10 +17,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -43,10 +47,16 @@ internal fun ColorField(
     swatchColor: Color = swatch(text), onChange: (String) -> Unit,
 ) {
     val ok = isValid(text)
+    val picker = LocalColorPicker.current
+    val change by rememberUpdatedState(onChange)
     val focus = remember { MutableInteractionSource() }
     val focused by focus.collectIsFocusedAsState()
     Row(Modifier.fillMaxWidth().height(Fib.d34), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(Fib.d21).background(Chrome.panel).background(swatchColor).border(1.dp, if (ok) Chrome.dim else invalid))
+        Box(
+            Modifier.size(Fib.d21).background(Chrome.panel).background(swatchColor).border(1.dp, if (ok) Chrome.dim else invalid)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .clickable(enabled = picker != null) { picker?.open(PickRequest(text, isValid("#AABBCCDD")) { change(it) }) },
+        )
         Spacer(Modifier.width(Fib.d8))
         Label(name, Chrome.text, 12.sp, Modifier.weight(1f))
         BasicTextField(
