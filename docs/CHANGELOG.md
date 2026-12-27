@@ -1,6 +1,13 @@
 # Changelog
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.0.6] - 2026-12-27
+### Added
+- Colour picker: click any colour square in Customize to open a popup with a saturation/brightness square, hue slider, hex field (and an alpha slider for the icon colour), old/new preview, OK and Cancel.
+### Fixed
+- Mouse text selection works while Claude Code (or any program) has mouse tracking on.
+- Click-to-cursor works inside Claude Code's input box and on every line of a multi-line input, in Claude Code and in PowerShell.
+
 ## [1.0.5] - 2026-12-27
 ### Added
 - Drag a tab to reorder the tabs. Pinned tabs stay grouped on the left and a drag stays inside its group. The order is saved and restored; a plain click still selects the tab, Escape cancels a drag.
