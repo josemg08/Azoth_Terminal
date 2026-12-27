@@ -14,6 +14,7 @@ fun KeyEvent.toChord() = KeyChord(
         KeyEvent.VK_Q -> Key.Q
         KeyEvent.VK_T -> Key.T
         KeyEvent.VK_TAB -> Key.Tab
+        KeyEvent.VK_ENTER -> Key.Enter
         else -> Key.Other
     },
     isControlDown, isShiftDown, isAltDown,

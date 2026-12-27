@@ -23,8 +23,8 @@ object PromptLine {
 class InterruptGuard(private val windowMs: Long = 2000) {
     private var lastIdleSent = Long.MIN_VALUE / 2
 
-    fun decide(k: KeyChord, hasSelection: Boolean, state: ShellState, nowMs: Long): KeyAction {
-        val a = KeyPolicy.decide(k, hasSelection)
+    fun decide(k: KeyChord, hasSelection: Boolean, state: ShellState, nowMs: Long, inAppInput: Boolean = false): KeyAction {
+        val a = KeyPolicy.decide(k, hasSelection, inAppInput)
         if (a != KeyAction.Interrupt || state.running) return a
         if (state.lineHasText) return KeyAction.Block
         if (nowMs - lastIdleSent < windowMs) return KeyAction.Block

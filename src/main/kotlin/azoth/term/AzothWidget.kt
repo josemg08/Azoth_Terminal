@@ -73,6 +73,7 @@ class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSett
         panel.addCustomKeyListener(KeyRouter(
             panel, selection, { shellEnded }, ::shellState, ::interrupt,
             { onTabKey?.invoke(it) }, { onRestart?.invoke() },
+            { claudeInputActive(panel, terminalTextBuffer, terminal) }, { ttyConnector?.write(it) },
         ))
     }
 

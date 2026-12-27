@@ -4,9 +4,7 @@ import azoth.core.ClaudeClick
 import azoth.core.ClickCursor
 import com.jediterm.terminal.Terminal
 import com.jediterm.terminal.TtyConnector
-import com.jediterm.terminal.model.TerminalLine
 import com.jediterm.terminal.model.TerminalTextBuffer
-import com.jediterm.terminal.util.CharUtils
 import java.awt.Point
 import java.awt.event.InputEvent
 import java.awt.event.MouseAdapter
@@ -39,14 +37,6 @@ class ClickCursorHandler(
         moveCursorTo(e.x, e.y)
     }
 
-    /** The row's screen cells as text: empty cells are spaces, the right half of a double-width character is [ClickCursor.WIDE_TAIL]. */
-    private fun cellsOf(line: TerminalLine, cols: Int): String = buildString {
-        for (c in 0 until cols) {
-            val ch = runCatching { line.charAt(c) }.getOrDefault(CharUtils.NUL_CHAR)
-            append(when (ch) { CharUtils.DWC -> ClickCursor.WIDE_TAIL; CharUtils.NUL_CHAR -> ' '; else -> ch })
-        }
-    }
-
     private fun moveCursorTo(x: Int, y: Int) {
         if (panel.verticalScrollModel.value != 0) return
         if (panel.cellWidth <= 0 || panel.cellHeight <= 0) return
@@ -59,7 +49,7 @@ class ClickCursorHandler(
         val keys: String? = buf.run {
             lock()
             try {
-                val cells = { r: Int -> if (r in 0 until rows) cellsOf(getLine(r), cols) else "" }
+                val cells = { r: Int -> if (r in 0 until rows) getLine(r).cells(cols) else "" }
                 // A program that tracks the mouse and shows Claude Code's input box gets arrows for the box (see ClaudeClick).
                 val box = if (panel.mouseReporting) ClaudeClick.block(cursorRow, rows, cells) else null
                 if (box != null) return@run ClaudeClick.keys(clickRow, clickCol, cursorRow, cursorCol, cols, box, box.map(cells))

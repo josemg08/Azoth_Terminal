@@ -1,6 +1,7 @@
 package azoth.term
 
 import azoth.core.InterruptGuard
+import azoth.core.Key
 import azoth.core.KeyAction
 import azoth.core.KeyPolicy
 import azoth.core.ShellState
@@ -16,6 +17,8 @@ class KeyRouter(
     private val interrupt: () -> Unit,
     private val onTabKey: (KeyAction) -> Unit,
     private val onRestart: () -> Unit,
+    private val inAppInput: () -> Boolean = { false },
+    private val send: (String) -> Unit = {},
 ) : KeyAdapter() {
     private val guard = InterruptGuard()
     private val tabKeys = setOf(KeyAction.NewTab, KeyAction.NextTab, KeyAction.PrevTab)
@@ -28,7 +31,9 @@ class KeyRouter(
             e.consume(); return
         }
         if (e.isControlDown) selection.clamp()
-        when (guard.decide(chord, panel.selection != null, shellState(), System.currentTimeMillis())) {
+        val inApp = chord.key == Key.Enter && chord.shift && inAppInput()
+        when (guard.decide(chord, panel.selection != null, shellState(), System.currentTimeMillis(), inApp)) {
+            KeyAction.NewlineInPrompt -> send(KeyPolicy.PROMPT_NEWLINE) // JediTerm sends nothing for the typed '\n' that follows
             KeyAction.Copy -> selection.copyAndClear()
             KeyAction.Paste -> panel.paste()
             KeyAction.Interrupt -> interrupt()

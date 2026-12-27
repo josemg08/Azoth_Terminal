@@ -20,5 +20,10 @@ class AwtKeysTest {
             assertEquals(k, ev(vk).toChord().key)
     }
 
+    @Test fun mapsEnterWithShift() {
+        assertEquals(KeyChord(Key.Enter, shift = true), ev(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK).toChord())
+        assertEquals(KeyChord(Key.Enter), ev(KeyEvent.VK_ENTER).toChord())
+    }
+
     @Test fun otherKeysAreOther() = assertEquals(Key.Other, ev(KeyEvent.VK_HOME).toChord().key)
 }

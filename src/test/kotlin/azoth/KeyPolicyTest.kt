@@ -56,4 +56,24 @@ class KeyPolicyTest {
         assertTrue(!KeyPolicy.swallowTyped('a'))
         assertTrue(!KeyPolicy.swallowTyped('\u0001')) // Ctrl+A stays
     }
+
+    private val shiftEnter = KeyChord(Key.Enter, shift = true)
+    @Test fun shiftEnterInAppInputInsertsNewline() = assertEquals(KeyAction.NewlineInPrompt, KeyPolicy.decide(shiftEnter, false, inAppInput = true))
+    @Test fun shiftEnterElsewhereIsUnchanged() = assertEquals(KeyAction.PassThrough, KeyPolicy.decide(shiftEnter, false))
+    @Test fun plainEnterAlwaysPassesThrough() {
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.Enter), false, inAppInput = true))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.Enter), false))
+    }
+    @Test fun otherEnterChordsAreUnchanged() {
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.Enter, ctrl = true), false, inAppInput = true))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.Enter, ctrl = true, shift = true), false, inAppInput = true))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.Enter, alt = true), false, inAppInput = true))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.Enter, shift = true, alt = true), false, inAppInput = true))
+    }
+    @Test fun newlineIsLineFeed() = assertEquals("\n", KeyPolicy.PROMPT_NEWLINE)
+    @Test fun inAppInputDoesNotChangeOtherKeys() {
+        assertEquals(KeyAction.Interrupt, KeyPolicy.decide(ctrl(Key.C), false, inAppInput = true))
+        assertEquals(KeyAction.Block, KeyPolicy.decide(ctrl(Key.W), false, inAppInput = true))
+        assertEquals(KeyAction.PassThrough, KeyPolicy.decide(KeyChord(Key.Other, shift = true), false, inAppInput = true))
+    }
 }
