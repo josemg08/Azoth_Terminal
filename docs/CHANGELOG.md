@@ -1,6 +1,10 @@
 # Changelog
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.0.5] - 2026-12-27
+### Added
+- Drag a tab to reorder the tabs. Pinned tabs stay grouped on the left and a drag stays inside its group. The order is saved and restored; a plain click still selects the tab, Escape cancels a drag.
+
 ## [1.0.4] - 2026-12-27
 ### Fixed
 - Colours that programs ask for are kept as requested (Claude Code truecolor and 256-colour, bold, dim, italic): shells now run on ConPTY and get COLORTERM=truecolor.

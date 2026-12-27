@@ -10,6 +10,7 @@
 
 ## Features
 - **Tabs**, each with its own terminal. **Pin** the ones you keep.
+- **Drag to reorder**: drag a tab to move it; pinned tabs stay grouped on the left.
 - **Colours per tab**: 10 terminal palettes (Campbell, One Half Dark, Tango, Solarized, Gruvbox, Dracula, Nord, Monokai, Vintage, Azoth) and a full **Customize** screen (background, text, 16 ANSI colours, tab colours).
 - **Icon and watermark per tab**: pick an SVG, it shows on the tab and faintly behind the text.
 - **Programs keep their colours**: Claude Code's truecolor, 256-colour, bold and dim text show exactly as requested; palettes only set the base colours.
