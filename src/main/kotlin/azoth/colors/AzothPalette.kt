@@ -42,6 +42,8 @@ class AzothSettings(colors: TermColors = Palettes.azoth.colors) : DefaultSetting
     override fun getTerminalColorPalette(): ColorPalette = palette
     override fun getDefaultForeground(): TerminalColor = TerminalColor(foreground)
     override fun getDefaultBackground(): TerminalColor = TerminalColor(background)
+    /** The style of text with no colour of its own (JediTerm's own default is black on white). */
+    override fun getDefaultStyle(): TextStyle = TextStyle(TerminalColor(foreground), TerminalColor(background))
     /** Selection: the palette's selection colour behind the palette's text colour (the JediTerm default is pale yellow). */
     override fun getSelectionColor(): TextStyle = TextStyle(TerminalColor(foreground), TerminalColor(rgb(colors.selection)))
     override fun useInverseSelectionColor(): Boolean = false

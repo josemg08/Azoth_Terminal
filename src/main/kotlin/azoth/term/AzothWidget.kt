@@ -7,6 +7,7 @@ import azoth.core.InterruptGuard
 import azoth.core.KeyAction
 import azoth.core.PromptLine
 import azoth.core.ShellState
+import com.jediterm.terminal.TextStyle
 import com.jediterm.terminal.model.StyleState
 import com.jediterm.terminal.model.TerminalTextBuffer
 import com.jediterm.terminal.ui.JediTermWidget
@@ -75,8 +76,22 @@ class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSett
         ))
     }
 
+    /** Text written in the default colours stores "no colour", so a palette change recolours it too (see [DefaultColorStyleState]). */
+    override fun createDefaultStyle(): StyleState = super.createDefaultStyle().let { base ->
+        DefaultColorStyleState().apply { setDefaultStyle(TextStyle(base.defaultForeground, base.defaultBackground)) }
+    }
+
     override fun createTerminalPanel(s: SettingsProvider, st: StyleState, b: TerminalTextBuffer): TerminalPanel =
         AzothPanel(s as AzothSettings, b, st)
 
     override fun createScrollBar(): JScrollBar = darkScrollBar()
+}
+
+/**
+ * JediTerm resets the text style (SGR 0, which the shell sends after every coloured run) to the explicit default
+ * colours, so the cells written afterwards keep those exact colours forever. Here a reset gives the empty style:
+ * cells hold "default" and are drawn with the palette's colours of the moment.
+ */
+class DefaultColorStyleState : StyleState() {
+    override fun reset() { current = TextStyle.EMPTY }
 }
