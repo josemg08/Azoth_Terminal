@@ -47,6 +47,18 @@ class TabSession(
     )
         private set
 
+    /** Ids of the tabs where the AI is working now (see [azoth.core.TabActivity]). Changes only on the UI thread. */
+    var busy by mutableStateOf(emptySet<Int>())
+        private set
+    /** Runs once a second, only while some tab is busy, so a signal that is never repeated still expires. */
+    private val busyTimer = javax.swing.Timer(1000) { refreshBusy() }
+
+    private fun refreshBusy() {
+        val now = terminals.filterValues { it.activity.busy }.keys
+        if (now != busy) busy = now
+        if (now.isEmpty()) busyTimer.stop() else if (!busyTimer.isRunning) busyTimer.start()
+    }
+
     private fun title(dir: String) = TabTitle.from(dir, shell)
 
     fun start() = apply(list)
@@ -80,7 +92,7 @@ class TabSession(
     }
 
     /** App ends: end the shells. */
-    fun closeAll() { for (t in terminals.values) t.close(); terminals.clear() }
+    fun closeAll() { busyTimer.stop(); for (t in terminals.values) t.close(); terminals.clear() }
 
     private fun apply(new: TabList) {
         val old = list
@@ -93,6 +105,7 @@ class TabSession(
             entryIds.remove(t.id)
             look.forget(t.id)
         }
+        refreshBusy()
         onChange()
     }
 
@@ -103,6 +116,7 @@ class TabSession(
             platform,
             colors = spec?.entry?.colors ?: Palettes.azoth.colors,
             watermark = look.watermarkOf(look.begin(id, spec?.entry)),
+            onActivity = { javax.swing.SwingUtilities.invokeLater(::refreshBusy) },
             startDir = spec?.dir ?: duplicateDirs.remove(id) ?: home,
             onCwd = { d -> if (list.tabs.any { it.id == id }) { list = list.rename(id, title(d)); onChange() } },
             onTabKey = { a -> when (a) {

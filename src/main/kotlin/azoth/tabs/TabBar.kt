@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -94,6 +95,7 @@ private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () 
     val src = remember { MutableInteractionSource() }
     val hovered by src.collectIsHoveredAsState()
     val look = c.look.looks[t.id] ?: TabLook()
+    val busy = t.id in c.busy
     val bg = hexColor(if (active) look.tabBackground else if (hovered) TabShade.hoverBg(look) else TabShade.inactiveBg(look))
     val textColor = hexColor(if (active) look.tabText else TabShade.inactiveText(look))
     Box(
@@ -103,19 +105,13 @@ private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () 
     ) {
         Row(Modifier.fillMaxWidth().height(Fib.d34).padding(horizontal = Fib.d8), verticalAlignment = Alignment.CenterVertically) {
             TabIcon(look, c)
-            if (t.pinned) Label("◆ ", color = look.pinArgb()?.let(::Color) ?: Chrome.green, fontFamily = mono, fontSize = 11.sp)
+            if (t.pinned && busy) { TabSpinner(spinnerColor(look)); Spacer(Modifier.width(Fib.d5)) }
+            else if (t.pinned) Label("◆ ", color = look.pinArgb()?.let(::Color) ?: Chrome.green, fontFamily = mono, fontSize = 11.sp)
             Label(
                 t.title, color = textColor, fontFamily = mono, fontSize = 13.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
-            if (!t.pinned) {
-                val x = remember { MutableInteractionSource() }
-                val xh by x.collectIsHoveredAsState()
-                Box(
-                    Modifier.size(Fib.d21).hoverable(x).background(if (xh) Chrome.darkGreen else bg).clickable { c.requestClose(t.id) },
-                    contentAlignment = Alignment.Center,
-                ) { Label("x", color = if (xh) Chrome.text else textColor, fontFamily = mono, fontSize = 13.sp) }
-            }
+            if (!t.pinned) TabCloseSlot(busy, look, bg, textColor) { c.requestClose(t.id) }
         }
         if (active) Box(Modifier.fillMaxWidth().height(Fib.d2).background(Chrome.green).align(Alignment.BottomStart))
     }

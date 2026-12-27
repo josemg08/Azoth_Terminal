@@ -33,6 +33,8 @@ class TabsController(
     val history: HistoryController = HistoryController(loaded, historyStore, session, look, dialogs, shell, home, exists, now)
     val list get() = session.list
     val host get() = session.host
+    /** Tabs where the AI is working now (drives the tab spinner). */
+    val busy get() = session.busy
 
     init {
         look.forgetAll()
