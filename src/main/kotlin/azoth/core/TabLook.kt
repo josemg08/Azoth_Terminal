@@ -36,6 +36,9 @@ data class TabLook(
         get() = Hex.isValid(tabBackground) && Hex.isValid(tabText) && IconColor.isValid(iconColor) &&
             (icon == null || IconStore.isSafeName(icon))
 
+    /** The pin marker's colour (opaque ARGB): the icon colour when the tab has an icon, else null (the caller keeps its own). */
+    fun pinArgb(): Int? = if (icon == null) null else IconColor.parse(iconColor)?.let(IconColor::opaque)
+
     /** This look, or the default one when something in it is invalid (a hand-edited file). */
     fun orDefault(): TabLook = if (isValid) this else TabLook()
 }

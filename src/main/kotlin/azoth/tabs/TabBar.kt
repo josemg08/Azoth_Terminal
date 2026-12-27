@@ -112,7 +112,7 @@ private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () 
     ) {
         Row(Modifier.fillMaxWidth().height(Fib.d34).padding(horizontal = Fib.d8), verticalAlignment = Alignment.CenterVertically) {
             TabIcon(look, c)
-            if (t.pinned) Label("◆ ", color = Chrome.green, fontFamily = mono, fontSize = 11.sp)
+            if (t.pinned) Label("◆ ", color = look.pinArgb()?.let(::Color) ?: Chrome.green, fontFamily = mono, fontSize = 11.sp)
             Label(
                 t.title, color = textColor, fontFamily = mono, fontSize = 13.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),

@@ -27,6 +27,13 @@ class TabLookTest {
         assertEquals("#6EE86A40", d.iconColor)
     }
 
+    @Test fun pinTakesTheIconColourOnlyWhenThereIsAnIcon() {
+        assertNull(TabLook().pinArgb())
+        assertNull(TabLook(iconColor = "#112233").pinArgb())
+        assertEquals(0xFF112233.toInt(), TabLook(icon = name, iconColor = "#112233").pinArgb())
+        assertEquals(0xFF6EE86A.toInt(), TabLook(icon = name).pinArgb()) // the icon is drawn opaque, so is the pin
+    }
+
     @Test fun lookValidation() {
         assertFalse(TabLook(tabBackground = "red").isValid)
         assertFalse(TabLook(tabText = "#12345").isValid)
