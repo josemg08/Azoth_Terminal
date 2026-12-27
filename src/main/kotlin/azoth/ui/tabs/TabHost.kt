@@ -1,4 +1,4 @@
-package azoth.app
+package azoth.ui.tabs
 
 import azoth.term.TabTerminal
 import azoth.ui.Fib

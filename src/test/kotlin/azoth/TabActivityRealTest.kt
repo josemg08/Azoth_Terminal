@@ -1,7 +1,6 @@
 package azoth
 
 import azoth.term.TerminalTab
-import azoth.app.TabsController
 import azoth.core.Platform
 import azoth.platform.WindowsPlatform
 import java.nio.file.Files
@@ -20,7 +19,7 @@ class TabActivityRealTest {
     @Test fun progressReportMakesTabBusyThenIdle() {
         val app = Files.createTempDirectory("azoth-act-app").toFile()
         val platform = object : Platform by WindowsPlatform { override fun appDir() = app.toPath() }
-        val c = TabsController(platform)
+        val c = createTabs(platform)
         try {
             val a = c.list.activeId
             c.newTab(); val b = c.list.activeId

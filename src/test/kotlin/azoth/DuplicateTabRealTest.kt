@@ -35,7 +35,7 @@ class DuplicateTabRealTest {
         val demo2 = File(demo, "second").apply { mkdirs() }
         val gone = File(demo, "gone").apply { mkdirs() }
         val platform = object : Platform by WindowsPlatform { override fun appDir() = app.toPath() }
-        val c = TabsController(platform)
+        val c = createTabs(platform)
         try {
             val a = c.list.activeId
             c.newTab(); val b = c.list.activeId            // tabs: a, b (b active)

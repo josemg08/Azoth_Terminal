@@ -1,7 +1,6 @@
 package azoth
 
-import azoth.app.TabHostView
-import azoth.app.TabsController
+import azoth.ui.tabs.TabHostView
 import azoth.core.Palettes
 import azoth.platform.WindowsPlatform
 import azoth.ui.ConfirmCloseDialog
@@ -9,6 +8,7 @@ import azoth.ui.ConfirmDialog
 import azoth.ui.customize.CustomizeScreen
 import azoth.ui.history.HistoryPanel
 import azoth.ui.tabs.TabBar
+import azoth.ui.tabs.TabHost
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,12 +34,13 @@ fun main() = application {
                 window.setSize(s.width, s.height)
             }
         }
-        val tabs = remember { TabsController(WindowsPlatform) }
+        val host = remember { TabHost() }
+        val tabs = remember { createTabs(WindowsPlatform, host::remove) }
         DisposableEffect(Unit) { onDispose { tabs.closeAll() } }
         LaunchedEffect(Unit) { while (true) { delay(5_000); tabs.sync() } }
         Column(Modifier.fillMaxSize().background(Color.Black)) {
             TabBar(tabs)
-            TabHostView(tabs.host, tabs.terminals, tabs.list.activeId)
+            TabHostView(host, tabs.terminals, tabs.list.activeId)
         }
         tabs.dialogs.customizing?.let { id ->
             val saved = tabs.look.colorsOf(id)

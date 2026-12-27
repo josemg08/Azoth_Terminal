@@ -18,10 +18,7 @@ class HistoryController(
     private val session: TabSession,
     private val look: LookController,
     private val dialogs: DialogState,
-    private val shell: String,
-    private val home: String,
-    private val exists: (String) -> Boolean,
-    private val now: () -> Long,
+    private val ctx: ShellContext,
 ) {
     private var saved = log
 
@@ -31,17 +28,17 @@ class HistoryController(
 
     private fun record(t: TabState, open: Boolean, lastUsed: Long) {
         val c = look.colorsOf(t.id)
-        val cwd = session.terminals[t.id]?.cwd ?: home
-        log = log.upsert(HistoryEntry(session.entryIds.getValue(t.id), TabTitle.from(cwd, shell), cwd, c.colors, c.paletteName, c.basedOn, t.pinned, lastUsed, open, c.look))
+        val cwd = session.terminals[t.id]?.cwd ?: ctx.home
+        log = log.upsert(HistoryEntry(session.entryIds.getValue(t.id), TabTitle.from(cwd, ctx.shell), cwd, c.colors, c.paletteName, c.basedOn, t.pinned, lastUsed, open, c.look))
     }
 
     /** A tab is closing: keep it as a previous terminal (before its colours are forgotten). */
-    fun closed(t: TabState) = record(t, open = false, lastUsed = now())
+    fun closed(t: TabState) = record(t, open = false, lastUsed = ctx.now())
 
     /** Write every open tab into the history (folder, title, colours, pinned) and save when something changed. Cheap; safe to call often. */
     fun sync() {
         val list = session.list
-        val t = now()
+        val t = ctx.now()
         for (tab in list.tabs) {
             val before = log.get(session.entryIds[tab.id] ?: continue)
             val stamp = if (tab.id == list.activeId && (before == null || t - before.lastUsed >= REFRESH_MS)) t else before?.lastUsed ?: t
@@ -60,13 +57,13 @@ class HistoryController(
     fun confirmReopen() {
         val e = dialogs.reopenAsk ?: return
         dialogs.reopenAsk = null
-        when (val d = Reopen.pickDirectory(e.cwd, exists, home)) {
+        when (val d = Reopen.pickDirectory(e.cwd, ctx.exists, ctx.home)) {
             is StartDir.Same -> open(e, d.path)
             is StartDir.Missing -> dialogs.missingFolder = e
         }
     }
 
-    fun openInHome() { dialogs.missingFolder?.let { open(it, home) }; dialogs.missingFolder = null }
+    fun openInHome() { dialogs.missingFolder?.let { open(it, ctx.home) }; dialogs.missingFolder = null }
 
     fun confirmClear() { dialogs.clearAsk = false; log = log.clearClosed(); sync(); cleanupIcons() }
 

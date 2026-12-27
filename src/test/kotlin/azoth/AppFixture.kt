@@ -1,5 +1,7 @@
 package azoth
 
+import azoth.app.ShellContext
+import azoth.app.Stores
 import azoth.app.TabsController
 import azoth.storage.HistoryStore
 import java.nio.file.Files
@@ -11,7 +13,7 @@ class AppFixture(val dir: java.nio.file.Path = Files.createTempDirectory("azoth-
     var time = 1_000_000L
     val history = HistoryStore(dir.resolve("history.json"))
     val app = TabsController(
-        FakePlatform(dir), exists = { it !in missing }, now = { time }, home = "home", newTerminal = terminals,
+        ShellContext("fakesh", "home", { it !in missing }, { time }, terminals), Stores.under(dir),
     )
 
     fun terminal(id: Int = app.list.activeId) = app.terminals.getValue(id) as FakeTerminal
