@@ -10,6 +10,8 @@
 
 ## Features
 - **Tabs**, each with its own terminal. **Pin** the ones you keep.
+- **Shift+Enter in Claude Code** adds a new line to your prompt without sending it.
+- **Busy indicator**: a tab pulses a small dot while Claude Code is working, also on background tabs.
 - **Duplicate tab**: right-click a tab to open a new one in the same folder.
 - **Colour picker**: click any colour square in Customize to pick a colour (square, hue, hex, alpha for the icon).
 - **Drag to reorder**: drag a tab to move it; pinned tabs stay grouped on the left.

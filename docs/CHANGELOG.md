@@ -1,6 +1,11 @@
 # Changelog
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.0.8] - 2026-12-28
+### Added
+- Shift+Enter inserts a new line in Claude Code prompts without sending them (Enter still sends).
+- Tabs show a pulsing dot, in the tab text colour and before the close button, while Claude Code or another program reports it is busy. It works on background tabs and costs nothing when idle.
+
 ## [1.0.7] - 2026-12-27
 ### Added
 - Duplicate tab in the tab right-click menu: opens a new tab right after it, in the same folder, with the default look and a fresh shell. A pinned tab's duplicate is not pinned.
