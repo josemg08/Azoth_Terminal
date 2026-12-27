@@ -51,4 +51,6 @@ class AzothSettings(colors: TermColors = Palettes.azoth.colors) : DefaultSetting
     override fun enableMouseReporting(): Boolean = false
     /** Without this JediTerm still treats a plain drag as the app's (not a selection) once the app turns mouse tracking on, as Claude Code does; Shift is then needed. */
     override fun forceActionOnMouseReporting(): Boolean = true
+    /** JediTerm turns the wheel into Up/Down arrow keys on the alternate screen (Claude Code's full-screen UI), which moves the input box. The wheel only ever scrolls Azoth's own scrollback. */
+    override fun simulateMouseScrollWithArrowKeysInAlternativeScreen(): Boolean = false
 }
