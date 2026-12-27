@@ -1,14 +1,14 @@
 package azoth
 
-import azoth.colors.Palettes
 import azoth.core.HistoryEntry
 import azoth.core.HistoryLog
+import azoth.core.Palettes
 import azoth.core.Reopen
 import azoth.core.RestorePlan
 import azoth.core.StartDir
 import azoth.core.TabList
 import azoth.core.TimeAgo
-import azoth.history.HistoryStore
+import azoth.storage.HistoryStore
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals

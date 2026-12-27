@@ -1,20 +1,11 @@
 package azoth.term
 
-import azoth.core.Cell
+import azoth.core.IconGeometry
 import azoth.core.MouseEncoding
+import azoth.core.TermColors
 import azoth.core.WheelNotches
 import azoth.core.WheelReport
-import azoth.core.IconGeometry
 import azoth.icons.IconRaster
-import azoth.core.ClickCursor
-import azoth.core.InterruptGuard
-import azoth.core.PromptLine
-import azoth.core.SelectionClamp
-import azoth.core.ShellState
-import azoth.core.KeyAction
-import azoth.core.KeyPolicy
-import azoth.colors.AzothSettings
-import azoth.core.TermColors
 import com.jediterm.terminal.TerminalColor
 import com.jediterm.terminal.TextStyle
 import com.jediterm.terminal.emulator.mouse.MouseFormat

@@ -1,6 +1,11 @@
 package azoth
 
-import azoth.core.*
+import azoth.core.InterruptGuard
+import azoth.core.Key
+import azoth.core.KeyAction
+import azoth.core.KeyChord
+import azoth.core.PromptLine
+import azoth.core.ShellState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

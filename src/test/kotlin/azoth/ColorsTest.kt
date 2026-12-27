@@ -1,9 +1,12 @@
 package azoth
 
-import azoth.colors.*
+import azoth.ui.hexColor
+import azoth.ui.Chrome
 import azoth.core.Hex
+import azoth.core.Palettes
 import azoth.core.TabColors
-import azoth.core.TermColors
+import azoth.storage.ColorStore
+import azoth.term.AzothSettings
 import com.jediterm.terminal.TerminalColor
 import java.nio.file.Files
 import kotlin.test.*
@@ -36,7 +39,7 @@ class ColorsTest {
         assertEquals("#000000", c.background); assertEquals("#FFFFFF", c.foreground)
         assertEquals("#6EE86A", c.cursor); assertEquals("#1F5C2E", c.selection)
         assertEquals("#C19C00", c.ansi[3]); assertEquals("#F9F1A5", c.ansi[11])
-        assertEquals(Hex.format(AzothPalette.cursor.red shl 16 or (AzothPalette.cursor.green shl 8) or AzothPalette.cursor.blue), c.cursor)
+        assertEquals(hexColor(c.cursor), Chrome.green)
     }
 
     @Test fun knownOfficialValues() {

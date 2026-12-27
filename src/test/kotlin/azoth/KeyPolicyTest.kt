@@ -1,9 +1,9 @@
 package azoth
 
+import azoth.core.Key
 import azoth.core.KeyAction
 import azoth.core.KeyChord
 import azoth.core.KeyPolicy
-import azoth.core.Key
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

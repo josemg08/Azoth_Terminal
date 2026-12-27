@@ -2,6 +2,7 @@ package azoth
 
 import azoth.core.ClaudeClick
 import azoth.core.ClickCursor
+import azoth.term.cells
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

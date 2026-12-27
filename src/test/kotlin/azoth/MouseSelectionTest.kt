@@ -1,7 +1,7 @@
 package azoth
 
-import azoth.colors.AzothSettings
 import azoth.term.AzothPanel
+import azoth.term.AzothSettings
 import azoth.term.AzothWidget
 import java.awt.event.MouseEvent
 import javax.swing.JFrame

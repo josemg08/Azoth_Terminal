@@ -1,7 +1,7 @@
 package azoth
 
-import azoth.colors.AzothSettings
 import azoth.term.AzothPanel
+import azoth.term.AzothSettings
 import azoth.term.AzothWidget
 import com.jediterm.terminal.TtyConnector
 import com.jediterm.terminal.emulator.mouse.MouseFormat

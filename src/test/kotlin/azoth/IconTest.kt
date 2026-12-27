@@ -1,9 +1,10 @@
 package azoth
 
 import azoth.core.IconGeometry
+import azoth.core.IconName
 import azoth.core.IconRules
-import azoth.core.IconStore
 import azoth.core.SvgCheck
+import azoth.storage.IconStore
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,7 +73,7 @@ class IconTest {
             val n1 = s.add(ok)
             val n2 = s.add(ok.copyOf())
             assertEquals(n1, n2)
-            assertTrue(IconStore.isSafeName(n1))
+            assertTrue(IconName.isSafe(n1))
             assertEquals(1, Files.list(dir.resolve("icons")).use { it.count() })
             assertTrue(Files.isRegularFile(s.path(n1)!!))
             val other = s.add("""<svg xmlns="http://www.w3.org/2000/svg"/>""".toByteArray())

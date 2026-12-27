@@ -1,15 +1,15 @@
 package azoth
 
-import azoth.colors.ColorStore
-import azoth.colors.Palettes
-import azoth.core.TabColors
-import azoth.core.TermColors
 import azoth.core.HistoryEntry
 import azoth.core.HistoryLog
 import azoth.core.IconColor
+import azoth.core.Palettes
+import azoth.core.TabColors
 import azoth.core.TabLook
 import azoth.core.TabShade
-import azoth.history.HistoryStore
+import azoth.core.TermColors
+import azoth.storage.ColorStore
+import azoth.storage.HistoryStore
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals

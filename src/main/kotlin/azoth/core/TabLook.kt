@@ -1,6 +1,5 @@
 package azoth.core
 
-import azoth.core.Hex
 import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 
@@ -20,6 +19,12 @@ object IconColor {
     fun opaque(argb: Int): Int = argb or (0xFF shl 24)
 }
 
+/** A stored icon's file name: the SHA-256 of its bytes plus ".svg". Nothing else is ever opened or deleted. */
+object IconName {
+    private val safe = Regex("^[0-9a-f]{64}\\.svg$")
+    fun isSafe(s: String) = safe.matches(s)
+}
+
 /**
  * What a tab looks like besides its terminal colours: tab bar colours (active state) and the icon.
  * [icon] is a file name in the icon store (sha256 + ".svg"), never a path. [iconColor] has alpha for the watermark;
@@ -34,7 +39,7 @@ data class TabLook(
 ) {
     val isValid: Boolean
         get() = Hex.isValid(tabBackground) && Hex.isValid(tabText) && IconColor.isValid(iconColor) &&
-            (icon == null || IconStore.isSafeName(icon))
+            (icon == null || IconName.isSafe(icon))
 
     /** The pin marker's colour (opaque ARGB): the icon colour when the tab has an icon, else null (the caller keeps its own). */
     fun pinArgb(): Int? = if (icon == null) null else IconColor.parse(iconColor)?.let(IconColor::opaque)

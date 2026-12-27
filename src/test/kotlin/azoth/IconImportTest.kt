@@ -1,7 +1,10 @@
 package azoth
 
-import azoth.core.IconImport
-import azoth.core.IconStore
+import azoth.core.SvgCheck
+import azoth.icons.BundledIcons
+import azoth.icons.IconRaster
+import azoth.storage.IconImport
+import azoth.storage.IconStore
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,12 +36,12 @@ class BundledIconsTest {
     private val icons = IconStore(Files.createTempDirectory("azoth-bundled").resolve("icons"))
 
     @Test fun everyBundledIconIsValidAndDrawable() {
-        assertEquals("Azoth symbol", azoth.core.BundledIcons.all.first().title)
-        for (b in azoth.core.BundledIcons.all) {
+        assertEquals("Azoth symbol", BundledIcons.all.first().title)
+        for (b in BundledIcons.all) {
             val bytes = assertNotNull(b.bytes(), b.title)
-            assertNull(azoth.core.SvgCheck.check(bytes))
-            assertEquals(true, azoth.icons.IconRaster.parses(bytes))
-            val r = IconImport.importBytes(bytes, icons, azoth.icons.IconRaster::parses)
+            assertNull(SvgCheck.check(bytes))
+            assertEquals(true, IconRaster.parses(bytes))
+            val r = IconImport.importBytes(bytes, icons, IconRaster::parses)
             assertNull(r.error)
             assertNotNull(icons.path(r.name))
         }

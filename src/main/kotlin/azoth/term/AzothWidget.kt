@@ -1,12 +1,10 @@
 package azoth.term
 
-import azoth.colors.AzothSettings
-import azoth.core.TermColors
 import azoth.core.ClickCursor
-import azoth.core.InterruptGuard
 import azoth.core.KeyAction
 import azoth.core.PromptLine
 import azoth.core.ShellState
+import azoth.core.TermColors
 import com.jediterm.terminal.TextStyle
 import com.jediterm.terminal.model.StyleState
 import com.jediterm.terminal.model.TerminalTextBuffer

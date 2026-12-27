@@ -1,6 +1,7 @@
 package azoth
 
-import azoth.core.*
+import azoth.core.DragReorder
+import azoth.core.TabList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

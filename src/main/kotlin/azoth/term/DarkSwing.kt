@@ -1,7 +1,7 @@
 package azoth.term
 
-import azoth.colors.AzothPalette
-import azoth.ui.Fib
+import azoth.core.Hex
+import azoth.core.Palettes
 import java.awt.Color
 import java.awt.Dimension
 import java.awt.Graphics
@@ -13,7 +13,8 @@ import javax.swing.JScrollBar
 import javax.swing.UIManager
 import javax.swing.plaf.basic.BasicScrollBarUI
 
-private fun awt(c: com.jediterm.core.Color) = Color(c.red, c.green, c.blue)
+private val brand = Palettes.azoth.colors
+private fun awt(hex: String) = Color(Hex.parse(hex) ?: 0)
 
 /**
  * Terminal scrollbar: pure black track, grey thumb (lighter on hover and while dragged), no arrow buttons, Fibonacci
@@ -37,7 +38,7 @@ class DarkScrollBarUI : BasicScrollBarUI() {
     }
 
     companion object {
-        val WIDTH = Fib.d13.value.toInt()
+        val WIDTH = 13
         private const val INSET = 2
         val TRACK = Color(0x000000)
         val THUMB = Color(0x808080)
@@ -56,10 +57,10 @@ fun darkScrollBar() = object : JScrollBar() {
 
 /** Dark defaults for any Swing popup, menu or dialog. Call once before creating Swing components. */
 fun installDarkSwing() {
-    val bg = awt(AzothPalette.background)
-    val fg = awt(AzothPalette.foreground)
-    val sel = awt(AzothPalette.grey).let { Color(it.red, it.green, it.blue, 255) }
-    val border = javax.swing.BorderFactory.createLineBorder(awt(AzothPalette.grey))
+    val bg = awt(brand.background)
+    val fg = awt(brand.foreground)
+    val sel = awt(brand.ansi[8]).let { Color(it.red, it.green, it.blue, 255) }
+    val border = javax.swing.BorderFactory.createLineBorder(awt(brand.ansi[8]))
     for (k in listOf(
         "Panel.background", "PopupMenu.background", "Menu.background", "MenuItem.background",
         "CheckBoxMenuItem.background", "OptionPane.background", "Viewport.background", "ScrollPane.background",

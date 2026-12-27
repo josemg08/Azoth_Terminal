@@ -1,8 +1,8 @@
 package azoth
 
+import azoth.app.TabsController
 import azoth.core.Platform
 import azoth.platform.WindowsPlatform
-import azoth.tabs.TabsController
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertFalse

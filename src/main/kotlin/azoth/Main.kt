@@ -1,5 +1,14 @@
 package azoth
 
+import azoth.app.TabHostView
+import azoth.app.TabsController
+import azoth.core.Palettes
+import azoth.platform.WindowsPlatform
+import azoth.ui.ConfirmCloseDialog
+import azoth.ui.ConfirmDialog
+import azoth.ui.customize.CustomizeScreen
+import azoth.ui.history.HistoryPanel
+import azoth.ui.tabs.TabBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,16 +22,7 @@ import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.res.useResource
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import azoth.colors.CustomizeScreen
-import azoth.colors.Palettes
-import azoth.platform.WindowsPlatform
-import azoth.tabs.ConfirmCloseDialog
-import azoth.tabs.ConfirmDialog
-import azoth.tabs.HistoryPanel
 import kotlinx.coroutines.delay
-import azoth.tabs.TabBar
-import azoth.tabs.TabHostView
-import azoth.tabs.TabsController
 
 fun main() = application {
     Window(onCloseRequest = ::exitApplication, title = "Azoth", icon = BitmapPainter(useResource("icons/azoth-256.png", ::loadImageBitmap))) {

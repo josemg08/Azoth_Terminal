@@ -1,7 +1,7 @@
 package azoth
 
-import azoth.colors.AzothSettings
 import azoth.platform.WindowsPlatform
+import azoth.term.AzothSettings
 import azoth.term.AzothWidget
 import azoth.term.TerminalSession
 import com.jediterm.terminal.TerminalColor

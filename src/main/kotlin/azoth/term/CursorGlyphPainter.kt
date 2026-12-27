@@ -1,6 +1,5 @@
 package azoth.term
 
-import azoth.colors.AzothSettings
 import com.jediterm.terminal.TextStyle
 import com.jediterm.terminal.model.TerminalTextBuffer
 import java.awt.Graphics2D

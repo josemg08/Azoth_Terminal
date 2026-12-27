@@ -1,5 +1,7 @@
 package azoth.core
 
+import azoth.term.cells
+
 /**
  * Click-to-cursor in Claude Code's input box. Pure: rows are strings of screen cells (a double-width character's
  * right cell is [ClickCursor.WIDE_TAIL]), rows and columns are 0-based.

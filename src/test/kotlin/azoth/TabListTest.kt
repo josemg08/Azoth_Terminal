@@ -1,6 +1,8 @@
 package azoth
 
-import azoth.core.*
+import azoth.core.Reopen
+import azoth.core.TabList
+import azoth.core.TabTitle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

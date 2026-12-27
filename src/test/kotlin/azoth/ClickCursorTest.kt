@@ -1,6 +1,9 @@
 package azoth
 
+import azoth.core.Palettes
+import azoth.core.Hex
 import azoth.core.ClickCursor
+import azoth.term.AzothSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -30,7 +33,6 @@ class ClickCursorTest {
 
     @Test fun wrappedClickOnRowBelow() =
         assertEquals(R.repeat(80 - 70 + 5), ClickCursor.keys(5, 5, 4, 70, 80, 4..5, 90))
-
 
     @Test fun belowInputGoesToEnd() =
         assertEquals(R.repeat(10), ClickCursor.keys(9, 3, 5, 10, 80, 5..5, 20))
@@ -142,12 +144,12 @@ class SelectionRegressionTest {
 
     /** Cause of "cannot select": apps that turn on mouse reporting took the drag away from the terminal. */
     @Test fun mouseReportingNeverStealsSelection() =
-        kotlin.test.assertFalse(azoth.colors.AzothSettings().enableMouseReporting())
+        kotlin.test.assertFalse(AzothSettings().enableMouseReporting())
 
     @Test fun selectionIsDarkGreenNotYellow() {
-        val st = azoth.colors.AzothSettings()
+        val st = AzothSettings()
         kotlin.test.assertFalse(st.useInverseSelectionColor())
-        assertEquals(azoth.colors.AzothPalette.selection, st.selectionColor.background!!.toColor())
+        assertEquals(Hex.parse(Palettes.azoth.colors.selection), st.selectionColor.background!!.toColor().let { (it.red shl 16) or (it.green shl 8) or it.blue })
     }
 
     @Test fun mouseKeysAreOnlyArrows() {

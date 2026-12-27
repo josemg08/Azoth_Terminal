@@ -1,6 +1,7 @@
 package azoth
 
-import azoth.core.*
+import azoth.core.Cell
+import azoth.core.SelectionClamp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

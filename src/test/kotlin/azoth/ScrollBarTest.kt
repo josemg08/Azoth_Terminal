@@ -1,7 +1,7 @@
 package azoth
 
-import azoth.colors.AzothSettings
 import azoth.term.AzothPanel
+import azoth.term.AzothSettings
 import azoth.term.AzothWidget
 import azoth.term.DarkScrollBarUI
 import com.jediterm.terminal.TtyConnector

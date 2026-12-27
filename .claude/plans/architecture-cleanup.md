@@ -1,60 +1,56 @@
-# Azoth architecture cleanup plan
+# Azoth architecture cleanup plan (v2)
 
-Source: read-only audit of HEAD 9a747a4 (Release 1.0.7), 2026-12-27. Run later with:
-"Follow .claude/plans/architecture-cleanup.md, step by step."
+Source: full read of all sources at 3b1a346 (Release 1.0.9), 2026-12-27, reviewed with Opus.
+Replaces v1 (in git history), which was audited at 1.0.7.
 
-## Rules for the whole plan
-- Use the skills `clean-code-architecture` and `ponytail` (`.claude/skills`).
-- One step = one commit. Build + tests + dependency verification green before each commit (`.\gradlew.bat build`; set `JAVA_HOME` to the Temurin 25 folder first).
-- Behaviour unchanged. No new library, `gradle/verification-metadata.xml` must not change.
-- Commit locally. Push or release only when the user says.
-- Before step 4, re-check the "untested" list (the audit matched test names by file name and over-reports): grep each class name in `src/test`.
-- Report after each step: commit id, lines before and after for touched files, tests added, what was not checked on screen.
+## Findings
 
-## Step 1 — Write the rules down (10 min)
-Add to Azoth `CLAUDE.md` and to `Mimir/.claude/skills/clean-code-architecture/SKILL.md` (and the Azoth copy of that skill):
-- "Hard limit: no .kt file over 200 lines. Split at 150."
-- "Every logic class (no UI) needs a test in the same commit."
-- "core/ imports nothing from awt, swing, compose, jediterm, pty4j, java.io/java.nio file access or other azoth packages; adapters depend inward only (term, storage, platform -> core)."
-Skill currently says ~150 lines; keep 150 as the warning and add 200 as the hard limit.
-Done when: the three lines exist in all three files.
+Good already: pure rules in `core/` with tests; one `Platform` interface; one JediTerm reflection file; no file over 200 lines; build and tests green.
 
-## Step 2 — Refresh the docs (30 min)
-- `CLAUDE.md`: remove "Planning stage"; add a short layer map (core, platform, storage, term, tabs, colors, ui) and how to run/build/release.
-- `README.md`: add an Architecture section (layers, dependency direction, Platform interface).
-- `docs/spec.md`: tick finished boxes; add drag reorder, duplicate tab, colour picker, click-to-cursor in Claude Code, ConPTY, Platform interface.
-- `docs/plan.md`: tick Task 7 (ci.yml and release.yml exist); fix "winpty" to ConPTY.
-Done when: no stale statement from the audit remains (grep "Planning stage", "winpty").
+Problems, by impact:
+1. Dependency cycles: `colors` <-> `tabs` (labels, windows, stores); `term` -> `ui` and `colors`; UI code and controllers share `tabs/`; UI and data share `colors/`.
+2. Controllers cannot be tested without real shells: `TabSession` constructs `TerminalTab` itself.
+3. File access in `core/` (`IconStore`, `IconImport`).
+4. Mixed jobs: `AzothPanel` (colours, mouse reports, watermark, paste), `TabSession` (tabs, busy timer, shell start), `TabBar` (bar, two menus), `Main` (window, app state, six dialogs), `CustomizeScreen` (76-line function holding the editing rules), `ClickCursorHandler` (event filter and screen reading).
+5. Dead code: the single-row `ClickCursor.keys(..., textEnd)` is used only by tests. Two different `DialogButton`s.
+6. Docs: "Planning stage", winpty (the app uses ConPTY), unticked done work.
 
-## Step 3 — Put code in the right packages (45 min)
-- Move `ColorStore` (colors/) and `HistoryStore` (history/) to `storage/`, next to `JsonFile`.
-- Decouple `term/` from `colors/`: introduce a small settings interface in core (colours, selection, cursor) implemented by `AzothSettings`; `AzothPanel`, `AzothWidget`, `CursorGlyphPainter`, `TerminalTab`, `DarkSwing` use the interface (or receive colours as plain values).
-- `tabs/TabsController`: inject the directory check (already a default argument) from `Main` instead of calling `File(it).isDirectory` in the UI package.
-Done when: `grep -r "azoth.colors" src/main/kotlin/azoth/term` is empty; stores live in storage/.
+## Target layout
 
-## Step 4 — Add the missing tests (2 h)
-Logic-heavy classes to cover (confirm each is really untested first):
-- `TabSession`, `TabsController`, `LookController`, `HistoryController` (fake store, fake clock, fake shell start).
-- `ClickCursorHandler`, `KeyRouter`, `SelectionOps` (real MouseEvent/KeyEvent style like `ClickCursorMouseTest`).
-- `JsonFile`, `ColorStore`, `HistoryStore` (temp folder: write, read back, corrupt file, missing file, atomic replace).
-- `IconStore` (hash name, cleanup).
-Keep pure UI (Customize, picker, TabBar, overlays) out of unit tests; list them as manual checks in `docs/manual-checks.md` (drag, picker, Customize, overlays, real-mouse click).
-Done when: every non-UI class has a test; test count goes up; build green.
+```
+azoth/Main.kt          composition root: builds the real objects
+  core/                rules, models, Platform. No UI, OS, files, JediTerm, pty4j, other azoth packages
+  storage/             files on disk            -> core
+  icons/               SVG rasterising          -> core
+  platform/            Windows                  -> core
+  term/                JediTerm + pty           -> core, icons
+  app/                 controllers, no UI       -> core, storage, term
+  ui/ (tabs, customize, history)  Compose       -> core, app, term, icons
+```
 
-## Step 5 — Take file access out of core (1 h)
-- `IconStore` and `IconImport`'s file IO move to `storage/` (or take a small `FileSystem` interface in core); `SvgCheck` stays pure (no java.io).
-- `core/TabList`: remove ".exe" and backslash handling; pass a title/path helper from `Platform`.
-- `term/TerminalSession`: move the hardcoded `conhost.exe` / `openconsole.exe` names into `Platform` (`ignoredProcesses`).
-Done when: `grep -rE "java.io|java.nio" src/main/kotlin/azoth/core` is empty.
+## Rules
+- One step = one commit, `.\gradlew.bat build` green first. Behaviour unchanged.
+- No new library; `gradle/verification-metadata.xml` and serialized property names unchanged.
+- Commit locally only. No push, tag, version bump or release.
+- Never run the app against the real `%APPDATA%\Azoth` (set `APPDATA` to a temp folder).
+- Check HEAD and status before each commit; stage by name.
+- Hard limit 200 lines per .kt file, split at ~150; functions ~40 lines.
+- Every logic class gets a test in the same commit.
 
-## Step 6 — Split the big pieces (30 min)
-- `TabBar` (192 lines): extract the icon raster and the tab cell into their own files; target under 150.
-- `Main.kt`: split the 51-line function (window setup, app state, UI root).
-- `TabSession` (116): separate shell start from tab state if the step 4 tests show mixed jobs.
-Done when: no file over 150 lines, no function over 40 lines.
+## Steps
+1. **Packages.** `git mv` into the target layout; fix imports only. Palettes and colour field helpers to `core/`, JediTerm settings to `term/`, stores to `storage/`, controllers to `app/`, shared widgets to `ui/`. `IconStore.isSafeName` becomes a core rule. `AzothPalette` is deleted (`Chrome` and `DarkSwing` convert `Palettes.azoth`).
+2. **Terminal seam + controller tests.** `term/TabTerminal` interface and `TerminalStart` parameters; `TabsController` gets a factory. Tests for `TabsController`, `TabSession`, `LookController`, `HistoryController` with fake terminals, fake clock, real stores in a temp folder.
+3. **Split tab logic.** `BusyTracker` out of `TabSession`; `ShellContext` (shell, home, exists, clock) replaces repeated arguments; `TabHost` moves to `ui/tabs` so `app/` holds no views.
+4. **Split Customize.** `CustomizeState` (edit, reset, cancel, validity, icon choice) and `PickerState`, both tested; composables under ~40 lines.
+5. **Split terminal and UI pieces.** `WheelReporter`, `WatermarkPainter`, `ScreenArrows` (click to arrow keys, tested without a window); delete the dead `keys` overload; `TabMenus`, `AppDialogs`, `AppRoot`; drag maths to `core`; `History.kt` and `TabList.kt` split by type.
+6. **OS names.** Console host process names move to `Platform`.
+7. **ArchitectureTest.** Plain kotlin.test: line limit, allowed package directions, no file/UI access in core. Prove it fails once.
+8. **Docs.** `CLAUDE.md` (layers, rules, run/build/release), README Architecture, spec, plan, `docs/manual-checks.md`, `docs/architecture-audit.md`.
+9. **Final check.** `gradlew build createDistributable`, smoke start with a temp `APPDATA`.
 
-## Step 7 — Final check (15 min)
-Re-run the audit questions: files over 200 / 150, core imports, untested logic classes, stale docs. Write the result to `docs/architecture-audit.md` with the date. Then ask the user about push/release.
-
-## Not part of this plan
-Mac and Linux port (about 6-8 days, see the estimate), signing, extra features. Do the cleanup first: step 5 and the Platform interface are what make the port cheaper.
+## Deliberately left out
+- Store interfaces, use-case classes, DI library, Gradle modules: one implementation each, tests use real stores on temp folders.
+- Splitting `WatermarkGraphics` (delegation only) or `Palettes` (data).
+- `TabTitle` `.exe` / backslash parsing: pure string handling, works on any OS.
+- Editing Mimir: it has no git and its rules say to ask first. Azoth's skill copy stays identical; Azoth rules live in `CLAUDE.md`.
+- Mac and Linux port, signing, features.

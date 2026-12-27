@@ -3,8 +3,8 @@ package azoth.term
 import azoth.core.CwdOscFilter
 import azoth.core.EscapeRewriter
 import azoth.core.Platform
-import azoth.core.TabActivity
 import azoth.core.ShellStart
+import azoth.core.TabActivity
 import com.jediterm.core.util.TermSize
 import com.jediterm.terminal.ProcessTtyConnector
 import com.jediterm.terminal.TtyConnector

@@ -1,9 +1,10 @@
 package azoth
 
+import azoth.app.TabsController
 import azoth.core.Platform
 import azoth.core.TabLook
 import azoth.platform.WindowsPlatform
-import azoth.tabs.TabsController
+import azoth.storage.HistoryStore
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
@@ -58,7 +59,7 @@ class DuplicateTabRealTest {
             assertEquals(normal.paletteName, fresh.paletteName)
             assertEquals(TabLook(), fresh.look)
             c.sync()
-            val saved = azoth.history.HistoryStore(app.toPath().resolve("history.json")).load()
+            val saved = HistoryStore(app.toPath().resolve("history.json")).load()
             assertEquals(c.list.tabs.size, saved.order.size)
             assertEquals(c.list.tabs.size, saved.order.toSet().size)
             val entry = saved.get(saved.active!!)!!

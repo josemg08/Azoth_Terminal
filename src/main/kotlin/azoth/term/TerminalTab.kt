@@ -1,11 +1,10 @@
 package azoth.term
 
-import azoth.colors.AzothSettings
-import azoth.colors.Palettes
-import azoth.core.TermColors
 import azoth.core.KeyAction
+import azoth.core.Palettes
 import azoth.core.Platform
 import azoth.core.TabActivity
+import azoth.core.TermColors
 
 /** One tab's terminal: its own shell (pty4j) and its own JediTerm widget. Lives until [close], visible or not. */
 class TerminalTab(
