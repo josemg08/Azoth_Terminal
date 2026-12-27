@@ -17,6 +17,8 @@ interface Platform {
      * (found -> replacement). Empty when the console layer sends real defaults.
      */
     val defaultColorEscapes: Map<String, String> get() = emptyMap()
+    /** Processes (lower-case file names) the console layer runs under every shell: not a command of the user's. */
+    val consoleHostProcesses: Set<String> get() = emptySet()
     /** Where Azoth keeps its files. */
     fun appDir(): Path
     /** Dark native title bar for the window with handle [hwnd]; true when it worked. */

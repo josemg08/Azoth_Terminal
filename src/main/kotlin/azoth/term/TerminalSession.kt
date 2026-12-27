@@ -14,7 +14,7 @@ import com.pty4j.PtyProcessBuilder
  * (see [Platform.withCwdHook]); the reports are removed from the output and passed to [onCwd] (any thread).
  * Window titles and OSC 9;4 progress go to [activity]; [onActivity] runs after each (any thread).
  */
-class TerminalSession(command: List<String>, directory: String, onCwd: (String) -> Unit = {}, platform: Platform? = null, activity: TabActivity? = null, onActivity: () -> Unit = {}) {
+class TerminalSession(command: List<String>, directory: String, onCwd: (String) -> Unit = {}, private val platform: Platform? = null, activity: TabActivity? = null, onActivity: () -> Unit = {}) {
     /** With a [platform] the shell reports its folder; without one it starts plain. */
     private val start = platform?.withCwdHook(command) ?: ShellStart(command)
 
@@ -35,14 +35,7 @@ class TerminalSession(command: List<String>, directory: String, onCwd: (String) 
     val connector: TtyConnector = FilteredConnector(pty, command) { rewriter.feed(filter.feed(it)) }
 
     /** A command is running when the shell has a child process (the console host itself does not count). */
-    fun commandRunning(): Boolean = runCatching {
-        ProcessHandle.of(pty.pid()).map { h ->
-            h.children().anyMatch { c ->
-                val n = c.info().command().map { it.substringAfterLast('\\').lowercase() }.orElse("")
-                n != "conhost.exe" && n != "openconsole.exe"
-            }
-        }.orElse(true)
-    }.getOrDefault(true)
+    fun commandRunning(): Boolean = hasChildCommand(pty.pid(), platform?.consoleHostProcesses.orEmpty())
 
     fun close() {
         connector.close()
