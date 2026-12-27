@@ -88,6 +88,10 @@ sealed interface StartDir {
 object Reopen {
     fun pickDirectory(cwd: String, exists: (String) -> Boolean, home: String): StartDir =
         if (cwd.isNotBlank() && exists(cwd)) StartDir.Same(cwd) else StartDir.Missing(cwd, home)
+
+    /** Where a duplicated tab's shell starts: its current folder, else the folder it was started in, else [home]. Never throws. */
+    fun startDirectory(cwd: String, startDir: String, home: String, exists: (String) -> Boolean): String =
+        listOf(cwd, startDir).firstOrNull { it.isNotBlank() && runCatching { exists(it) }.getOrDefault(false) } ?: home
 }
 
 /** One tab to bring back at startup. [dir] is where its shell starts (home when the saved folder is gone). */

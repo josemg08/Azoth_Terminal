@@ -120,3 +120,37 @@ class TabListTest {
         assertEquals("pwsh", TabTitle.shellName(listOf("pwsh.exe", "-NoLogo")))
     }
 }
+
+class TabDuplicateTest {
+    private fun three() = TabList.first("a").add("b").add("c").select(0)   // ids 0,1,2; a active
+    private fun TabList.ids() = tabs.map { it.id }
+
+    @Test fun insertedRightAfterSourceAndActive() {
+        val t = three().duplicate(1, "x")
+        assertEquals(listOf(0, 1, 3, 2), t.ids())
+        assertEquals(3, t.activeId)
+        assertEquals("x", t.active.title)
+    }
+    @Test fun sourceNeedNotBeActive() { assertEquals(0, three().activeId); assertEquals(listOf(0, 3, 1, 2), three().duplicate(0, "x").ids()) }
+    @Test fun lastTabGetsDuplicateAtEnd() = assertEquals(listOf(0, 1, 2, 3), three().duplicate(2, "x").ids())
+    @Test fun duplicateIsNotPinned() = assertEquals(false, three().pin(1).duplicate(1, "x").active.pinned)
+    @Test fun pinnedSourceDuplicateIsFirstUnpinned() {
+        val t = three().pin(0).pin(1).duplicate(0, "x")   // pinned: 0,1 ; unpinned: 2
+        assertEquals(listOf(0, 1, 3, 2), t.ids())
+        assertEquals(listOf(true, true, false, false), t.tabs.map { it.pinned })
+    }
+    @Test fun lastPinnedSource() = assertEquals(listOf(0, 1, 3, 2), three().pin(0).pin(1).duplicate(1, "x").ids())
+    @Test fun unknownSourceIgnored() { val t = three(); assertSame(t, t.duplicate(99, "x")) }
+    @Test fun duplicateOfDuplicate() = assertEquals(listOf(0, 1, 3, 4, 2), three().duplicate(1, "x").duplicate(3, "y").ids())
+    @Test fun newIdIsFresh() = assertEquals(4, three().duplicate(1, "x").add("y").activeId)
+}
+
+class StartDirectoryTest {
+    private val ok = setOf("C:\\a", "C:\\start")
+    private fun dir(cwd: String, start: String = "C:\\start") = Reopen.startDirectory(cwd, start, "C:\\home") { it in ok }
+    @Test fun currentFolderWins() = assertEquals("C:\\a", dir("C:\\a"))
+    @Test fun missingCwdFallsToStart() = assertEquals("C:\\start", dir("C:\\gone"))
+    @Test fun unknownCwdFallsToStart() = assertEquals("C:\\start", dir(""))
+    @Test fun nothingExistsFallsToHome() = assertEquals("C:\\home", dir("C:\\gone", "C:\\gone2"))
+    @Test fun throwingCheckFallsToHome() = assertEquals("C:\\home", Reopen.startDirectory("x", "y", "C:\\home") { error("boom") })
+}

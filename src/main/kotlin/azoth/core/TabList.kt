@@ -18,6 +18,17 @@ data class TabList(val tabs: List<TabState>, val activeId: Int, private val next
     fun add(title: String): TabList =
         TabList(tabs + TabState(nextId, title), nextId, nextId + 1)
 
+    /**
+     * A new tab called [title] right after tab [id], unpinned and active (the source's pin state is not copied).
+     * A pinned source puts it first in the unpinned group, so the pinned group stays on the left. Unknown id: no change.
+     */
+    fun duplicate(id: Int, title: String): TabList {
+        val i = tabs.indexOfFirst { it.id == id }
+        if (i < 0) return this
+        val at = maxOf(i + 1, pinnedCount)
+        return TabList(tabs.take(at) + TabState(nextId, title) + tabs.drop(at), nextId, nextId + 1)
+    }
+
     fun select(id: Int): TabList = if (find(id) == null) this else copy(activeId = id)
 
     fun rename(id: Int, title: String): TabList =
