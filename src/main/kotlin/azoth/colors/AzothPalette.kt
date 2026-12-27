@@ -49,4 +49,6 @@ class AzothSettings(colors: TermColors = Palettes.azoth.colors) : DefaultSetting
     override fun useInverseSelectionColor(): Boolean = false
     /** Azoth owns drag, double and triple click selection: apps cannot swallow it with mouse reporting. */
     override fun enableMouseReporting(): Boolean = false
+    /** Without this JediTerm still treats a plain drag as the app's (not a selection) once the app turns mouse tracking on, as Claude Code does; Shift is then needed. */
+    override fun forceActionOnMouseReporting(): Boolean = true
 }
