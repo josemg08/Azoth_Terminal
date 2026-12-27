@@ -57,6 +57,26 @@ data class TabList(val tabs: List<TabState>, val activeId: Int, private val next
         return copy(tabs = rest.take(at) + t.copy(pinned = false) + rest.drop(at))
     }
 
+    /**
+     * Where a tab dragged to [toIndex] really lands. DESIGN RULE: pinned tabs stay grouped on the left and a drag moves a
+     * tab only WITHIN its own group (pinned among pinned, unpinned among unpinned), so [toIndex] is clamped to the group.
+     * Pinning and unpinning stay the separate right-click action. Unknown id: null.
+     */
+    fun dropIndex(id: Int, toIndex: Int): Int? {
+        val t = find(id) ?: return null
+        val range = if (t.pinned) 0 until pinnedCount else pinnedCount until tabs.size
+        return toIndex.coerceIn(range.first, range.last)
+    }
+
+    /** Drag-reorder: the tab goes to [toIndex] (clamped to its group, see [dropIndex]). Same place or unknown id: no change. The active tab stays active. */
+    fun move(id: Int, toIndex: Int): TabList {
+        val to = dropIndex(id, toIndex) ?: return this
+        val from = tabs.indexOfFirst { it.id == id }
+        if (from == to) return this
+        val rest = tabs.filterIndexed { i, _ -> i != from }
+        return copy(tabs = rest.take(to) + tabs[from] + rest.drop(to))
+    }
+
     /** Next tab to the right, wrapping around. */
     fun next(): TabList = step(1)
     fun previous(): TabList = step(-1)
