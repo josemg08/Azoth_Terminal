@@ -106,7 +106,7 @@ private fun TabCell(t: TabState, active: Boolean, c: TabsController, onMenu: () 
     val bg = hexColor(if (active) look.tabBackground else if (hovered) TabShade.hoverBg(look) else TabShade.inactiveBg(look))
     val textColor = hexColor(if (active) look.tabText else TabShade.inactiveText(look))
     Box(
-        Modifier.width(if (t.pinned) Fib.d89 else Fib.d144).height(Fib.d34).hoverable(src).background(bg)
+        Modifier.width(Fib.d144).height(Fib.d34).hoverable(src).background(bg)
             .clickable { c.select(t.id) }
             .onClick(matcher = PointerMatcher.mouse(PointerButton.Secondary)) { c.select(t.id); onMenu() },
     ) {
