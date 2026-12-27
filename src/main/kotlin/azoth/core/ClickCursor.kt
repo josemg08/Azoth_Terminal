@@ -4,9 +4,27 @@ package azoth.core
 object ClickCursor {
     const val LEFT = "\u001B[D"
     const val RIGHT = "\u001B[C"
+    const val UP = "\u001B[A"
+    const val DOWN = "\u001B[B"
 
-    /** True when [s] holds only Left/Right arrow sequences: nothing else may be sent for a mouse action. */
-    fun isArrowsOnly(s: String) = s.isNotEmpty() && s.replace(LEFT, "").replace(RIGHT, "").isEmpty()
+    /** True when [s] holds only arrow sequences: nothing else may be sent for a mouse action. */
+    fun isArrowsOnly(s: String) = s.isNotEmpty() && s.replace(LEFT, "").replace(RIGHT, "").replace(UP, "").replace(DOWN, "").isEmpty()
+
+    /** Stands for the right-hand cell of a double-width character in a row of screen cells. */
+    const val WIDE_TAIL = '\uFFFF'
+
+    /**
+     * Characters (what one arrow key steps over) in the screen cells [from, to) of [cells]: the right half of a
+     * double-width character and the low half of a surrogate pair (an emoji takes two cells) are not counted. Cells past the end count as one each.
+     */
+    fun charsBetween(cells: String, from: Int, to: Int): Int {
+        var n = 0
+        for (c in from until to) {
+            val ch = cells.getOrNull(c) ?: ' '
+            if (ch != WIDE_TAIL && !ch.isLowSurrogate()) n++
+        }
+        return n
+    }
 
     /** Press and release within [TOLERANCE] px count as a click, not a drag. */
     const val TOLERANCE = 8
@@ -63,8 +81,11 @@ object ClickCursor {
     /** How a screen row connects to the next one inside one input. */
     enum class Join { NONE, WRAP, NEWLINE }
 
-    /** One screen row of an input block: [start] first editable column, [end] column after the last character. */
-    data class RowInfo(val start: Int, val end: Int, val join: Join)
+    /**
+     * One screen row of an input block: [start] first editable column, [end] column after the last character
+     * (the full width for a wrapped row). [cells] are the row's screen cells when double-width characters are possible.
+     */
+    data class RowInfo(val start: Int, val end: Int, val join: Join, val cells: String = "")
 
     /** Continuation prompt PSReadLine prints for later lines of a multi-line input. */
     private val continuation = Regex("^>+ ")
@@ -97,18 +118,20 @@ object ClickCursor {
      */
     fun keys(clickRow: Int, clickCol: Int, cursorRow: Int, cursorCol: Int, cols: Int, block: IntRange, info: List<RowInfo>): String? {
         if (clickRow < block.first || cursorRow !in block || info.size != block.last - block.first + 1) return null
+        fun hi(r: RowInfo) = maxOf(r.start, r.end)
+        fun count(r: RowInfo, from: Int, to: Int) = if (r.cells.isEmpty()) to - from else charsBetween(r.cells, from, to)
         val offsets = IntArray(info.size)
         var acc = 0
         for (i in info.indices) {
             offsets[i] = acc
             val r = info[i]
-            acc += (if (r.join == Join.WRAP) cols else r.end - r.start) + (if (r.join == Join.NEWLINE) 1 else 0)
+            acc += count(r, r.start, hi(r)) + (if (r.join == Join.NEWLINE) 1 else 0)
         }
         fun pos(i: Int, col: Int): Int {
             val r = info[i]
-            val hi = if (r.join == Join.WRAP) cols else maxOf(r.start, r.end)
-            val lo = if (r.join == Join.WRAP) 0 else r.start
-            return offsets[i] + col.coerceIn(lo, hi) - lo
+            var c = col.coerceIn(r.start, hi(r))
+            while (c > r.start && r.cells.getOrNull(c).let { it == WIDE_TAIL || it?.isLowSurrogate() == true }) c--
+            return offsets[i] + count(r, r.start, c)
         }
         val ci = cursorRow - block.first
         val from = pos(ci, cursorCol)

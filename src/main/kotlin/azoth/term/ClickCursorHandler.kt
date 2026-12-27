@@ -1,9 +1,12 @@
 package azoth.term
 
+import azoth.core.ClaudeClick
 import azoth.core.ClickCursor
 import com.jediterm.terminal.Terminal
 import com.jediterm.terminal.TtyConnector
+import com.jediterm.terminal.model.TerminalLine
 import com.jediterm.terminal.model.TerminalTextBuffer
+import com.jediterm.terminal.util.CharUtils
 import java.awt.Point
 import java.awt.event.InputEvent
 import java.awt.event.MouseAdapter
@@ -36,6 +39,14 @@ class ClickCursorHandler(
         moveCursorTo(e.x, e.y)
     }
 
+    /** The row's screen cells as text: empty cells are spaces, the right half of a double-width character is [ClickCursor.WIDE_TAIL]. */
+    private fun cellsOf(line: TerminalLine, cols: Int): String = buildString {
+        for (c in 0 until cols) {
+            val ch = runCatching { line.charAt(c) }.getOrDefault(CharUtils.NUL_CHAR)
+            append(when (ch) { CharUtils.DWC -> ClickCursor.WIDE_TAIL; CharUtils.NUL_CHAR -> ' '; else -> ch })
+        }
+    }
+
     private fun moveCursorTo(x: Int, y: Int) {
         if (panel.verticalScrollModel.value != 0) return
         if (panel.cellWidth <= 0 || panel.cellHeight <= 0) return
@@ -48,15 +59,20 @@ class ClickCursorHandler(
         val keys: String? = buf.run {
             lock()
             try {
-                val text = { r: Int -> if (r in 0 until rows) getLine(r).text else "" }
-                // Full-screen programs (vim, less) keep their own mouse; only a TUI that tracks the mouse and shows an input row (Claude Code) gets arrows.
-                if (isUsingAlternateBuffer && !ClickCursor.isAppInputRow(panel.mouseReporting, text(cursorRow))) return
-                val join = { r: Int -> ClickCursor.joinOf(text, { x -> getLine(x).isWrapped }, r, cols) }
+                val cells = { r: Int -> if (r in 0 until rows) cellsOf(getLine(r), cols) else "" }
+                // A program that tracks the mouse and shows Claude Code's input box gets arrows for the box (see ClaudeClick).
+                val box = if (panel.mouseReporting) ClaudeClick.block(cursorRow, rows, cells) else null
+                if (box != null) return@run ClaudeClick.keys(clickRow, clickCol, cursorRow, cursorCol, cols, box, box.map(cells))
+                // Other full-screen programs (vim, less) keep their own mouse.
+                if (isUsingAlternateBuffer) return
+                val join = { r: Int -> ClickCursor.joinOf(cells, { x -> getLine(x).isWrapped }, r, cols) }
                 val block = ClickCursor.inputBlockJoined(cursorRow, rows, join)
                 val info = block.map { r ->
-                    val t = text(r).trimEnd(' ', '\u0000')
+                    val c = cells(r)
+                    val t = c.trimEnd(' ', '\u0000')
+                    val j = if (r == block.last) ClickCursor.Join.NONE else join(r)
                     val start = if (r > block.first && join(r - 1) == ClickCursor.Join.NEWLINE) ClickCursor.continuationWidth(t) else 0
-                    ClickCursor.RowInfo(start, maxOf(t.length, if (r == cursorRow) cursorCol else 0), if (r == block.last) ClickCursor.Join.NONE else join(r))
+                    ClickCursor.RowInfo(start, if (j == ClickCursor.Join.WRAP) cols else maxOf(t.length, if (r == cursorRow) cursorCol else 0), j, c)
                 }
                 ClickCursor.keys(clickRow, clickCol, cursorRow, cursorCol, cols, block, info)
             } finally { unlock() }
