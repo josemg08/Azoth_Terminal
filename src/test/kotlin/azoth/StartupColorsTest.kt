@@ -39,4 +39,29 @@ class StartupColorsTest {
             assertNull(buf.getLine(0).getStyleAt(0)?.foreground)
         } finally { w.stop(); session.close() }
     }
+
+    @Test fun typedCommandKeepsTheDefaultColours() {
+        val settings = AzothSettings()
+        val session = TerminalSession(WindowsPlatform.shellCommand(), WindowsPlatform.homeDir(), platform = WindowsPlatform)
+        val w = AzothWidget(settings)
+        w.ttyConnector = session.connector
+        w.start()
+        try {
+            val buf = w.terminalTextBuffer
+            val end = System.currentTimeMillis() + 90_000
+            while (System.currentTimeMillis() < end && !buf.getLine(0).text.startsWith("PS ")) Thread.sleep(100)
+            Thread.sleep(1500)
+            session.connector.write("ls C:\\Windows")
+            while (System.currentTimeMillis() < end && !buf.getLine(0).text.contains("Windows")) Thread.sleep(100)
+            Thread.sleep(500)
+            val line = buf.getLine(0)
+            val col = line.text.indexOf("ls ")
+            for (x in listOf(col, col + 1, col + 3, col + 5, col + 10)) {
+                val st = line.getStyleAt(x)
+                println("TYPED '${line.text[x]}' fg=${st?.foreground?.let { if (it.isIndexed) "idx${it.colorIndex}" else "rgb" }} bg=${st?.background?.let { if (it.isIndexed) "idx${it.colorIndex}" else "rgb" }}")
+                assertNull(st?.foreground, "typed '${line.text[x]}' has its own fg")
+                assertNull(st?.background, "typed '${line.text[x]}' has its own bg")
+            }
+        } finally { w.stop(); session.close() }
+    }
 }

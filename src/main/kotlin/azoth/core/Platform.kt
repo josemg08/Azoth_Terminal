@@ -12,6 +12,11 @@ interface Platform {
     fun homeDir(): String
     /** [command] plus whatever makes the shell report its folder (read by [CwdOscFilter]). */
     fun withCwdHook(command: List<String>): ShellStart
+    /**
+     * Escape sequences the console layer writes for "no colour chosen" as explicit ANSI colours, with what they mean
+     * (found -> replacement). Empty when the console layer sends real defaults.
+     */
+    val defaultColorEscapes: Map<String, String> get() = emptyMap()
     /** Where Azoth keeps its files. */
     fun appDir(): Path
     /** Dark native title bar for the window with handle [hwnd]; true when it worked. */

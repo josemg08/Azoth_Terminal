@@ -1,6 +1,7 @@
 package azoth.term
 
 import azoth.core.CwdOscFilter
+import azoth.core.EscapeRewriter
 import azoth.core.Platform
 import azoth.core.ShellStart
 import com.jediterm.core.util.TermSize
@@ -28,6 +29,7 @@ class TerminalSession(command: List<String>, directory: String, onCwd: (String) 
         .start()
 
     private val filter = CwdOscFilter(onCwd)
+    private val rewriter = EscapeRewriter(platform?.defaultColorEscapes.orEmpty())
     private val ready = StringBuilder()
 
     val connector: TtyConnector = object : ProcessTtyConnector(pty, StandardCharsets.UTF_8, command) {
@@ -42,7 +44,7 @@ class TerminalSession(command: List<String>, directory: String, onCwd: (String) 
             while (ready.isEmpty()) {
                 val n = super.read(buf, offset, length)
                 if (n < 0) return n
-                ready.append(filter.feed(String(buf, offset, n)))
+                ready.append(rewriter.feed(filter.feed(String(buf, offset, n))))
             }
             val n = minOf(length, ready.length)
             ready.getChars(0, n, buf, offset)

@@ -34,6 +34,13 @@ object ShellLauncher {
         }
     }
 
+    /**
+     * ConPTY draws the console's own default colours (grey on black) as explicit "37" then "40" after every coloured
+     * run, so the cells after it would keep ANSI white on ANSI black whatever the palette's text colours are.
+     * Turned into "default foreground", "default background".
+     */
+    val CONPTY_DEFAULT_COLORS = mapOf("\u001B[37m\u001B[40m" to "\u001B[39m\u001B[49m")
+
     internal const val CMD_PREFIX = "\$E]0;${CwdOscFilter.TITLE_MARKER}\$P\$E\\"
 
     /** Keeps the user's own prompt text; only adds the report in front of it, for file-system folders. */
@@ -47,6 +54,8 @@ object ShellLauncher {
             ${'$'}Host.UI.RawUI.WindowTitle = '${CwdOscFilter.TITLE_MARKER}' + ${'$'}l.ProviderPath
             & ${'$'}global:__azothPrompt
         }
+        ${'$'}d = [string][char]27 + '[39m'
+        try { Set-PSReadLineOption -Colors @{ Command = ${'$'}d; Default = ${'$'}d; Number = ${'$'}d; Member = ${'$'}d; Type = ${'$'}d } } catch { }
     """.trimIndent()
 
     private fun encode(script: String) = Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
