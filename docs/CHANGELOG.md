@@ -1,6 +1,10 @@
 # Changelog
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.0.2] - 2026-12-26
+### Fixed
+- The installer now creates a Start menu entry (Azoth) and a desktop shortcut, so Windows search finds the app. It upgrades 1.0.0 and 1.0.1 in place.
+
 ## [1.0.1] - 2026-12-26
 ### Changed
 - Internal refactor, no behaviour change: Platform interface for per-OS code, key rules independent of AWT, widget, tab controller, icon code and Customize screen split into small classes, shared settings folder, JSON file and overlay window helpers.

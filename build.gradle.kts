@@ -8,7 +8,7 @@ plugins {
 }
 
 // Single source of the app version. Release tag must be "v" + this (see scripts/check-version.ps1).
-version = "1.0.1"
+version = "1.0.2"
 
 kotlin { jvmToolchain(25) }
 
@@ -30,8 +30,15 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "Azoth"
+            vendor = "Azoth"
             packageVersion = project.version.toString() // Windows needs MAJOR.MINOR.BUILD
-            windows { iconFile.set(project.file("src/main/resources/icons/azoth.ico")) }
+            windows {
+                iconFile.set(project.file("src/main/resources/icons/azoth.ico"))
+                menu = true // Start menu entry, so Windows search finds Azoth
+                menuGroup = "Azoth"
+                shortcut = true // desktop shortcut
+                upgradeUuid = "32A97F88-2990-3983-B086-BFF98B6F43B4" // same code as 1.0.0/1.0.1, so 1.0.2 upgrades them in place
+            }
         }
     }
 }
