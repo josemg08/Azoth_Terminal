@@ -13,6 +13,12 @@ object IconImport {
         val size = runCatching { Files.size(path) }.getOrElse { return bad("Cannot read the file.") }
         IconRules.checkFile(path.fileName.toString(), size)?.let { return bad(it) }
         val bytes = runCatching { Files.readAllBytes(path) }.getOrElse { return bad("Cannot read the file.") }
+        return importBytes(bytes, icons, drawable)
+    }
+
+    /** The content checks and the copy, for bytes that do not come from a file the user picked (bundled icons). */
+    fun importBytes(bytes: ByteArray, icons: IconStore, drawable: (ByteArray) -> Boolean): ImportResult {
+        fun bad(m: String) = ImportResult(null, m)
         SvgCheck.check(bytes)?.let { return bad(it) }
         if (!drawable(bytes)) return bad("Not a valid SVG (nothing visible to draw).")
         return runCatching { ImportResult(icons.add(bytes), null) }.getOrElse { bad("Cannot save the icon (disk full?).") }

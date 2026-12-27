@@ -28,3 +28,22 @@ class IconImportTest {
     @Test fun reportsMissingFile() =
         assertEquals("Cannot read the file.", IconImport.import(dir.resolve("none.svg"), icons) { true }.error)
 }
+
+class BundledIconsTest {
+    private val icons = IconStore(Files.createTempDirectory("azoth-bundled").resolve("icons"))
+
+    @Test fun everyBundledIconIsValidAndDrawable() {
+        assertEquals("Azoth symbol", azoth.core.BundledIcons.all.first().title)
+        for (b in azoth.core.BundledIcons.all) {
+            val bytes = assertNotNull(b.bytes(), b.title)
+            assertNull(azoth.core.SvgCheck.check(bytes))
+            assertEquals(true, azoth.icons.IconRaster.parses(bytes))
+            val r = IconImport.importBytes(bytes, icons, azoth.icons.IconRaster::parses)
+            assertNull(r.error)
+            assertNotNull(icons.path(r.name))
+        }
+    }
+
+    @Test fun importBytesRejectsScripts() =
+        assertNotNull(IconImport.importBytes("<svg xmlns='http://www.w3.org/2000/svg'><script>x</script></svg>".toByteArray(), icons) { true }.error)
+}
