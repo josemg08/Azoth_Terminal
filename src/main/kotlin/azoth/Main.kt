@@ -1,7 +1,7 @@
 package azoth
 
 import azoth.ui.tabs.TabHostView
-import azoth.core.Palettes
+import azoth.icons.IconRaster
 import azoth.platform.WindowsPlatform
 import azoth.ui.ConfirmCloseDialog
 import azoth.ui.ConfirmDialog
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,18 +44,15 @@ fun main() = application {
             TabHostView(host, tabs.terminals, tabs.list.activeId)
         }
         tabs.dialogs.customizing?.let { id ->
-            val saved = tabs.look.colorsOf(id)
-            CustomizeScreen(
-                platform = WindowsPlatform,
-                tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
-                initial = saved.colors,
-                initialLook = saved.look,
-                resetTo = Palettes.byName(saved.paletteName ?: saved.basedOn) ?: Palettes.azoth,
-                icons = tabs.look.icons,
-                onPreview = { c, look -> tabs.look.preview(id, c, look) },
-                onApply = { c, look -> tabs.look.setColors(id, c, look = look); tabs.dialogs.customizing = null; tabs.cleanupIcons() },
-                onCancel = { tabs.dialogs.customizing = null; tabs.cleanupIcons() },
-            )
+            key(id) {
+                CustomizeScreen(
+                    platform = WindowsPlatform,
+                    tabTitle = tabs.list.tabs.firstOrNull { it.id == id }?.title.orEmpty(),
+                    state = remember { tabs.customize(id, IconRaster::parses) },
+                    onApply = { c, look -> tabs.look.setColors(id, c, look = look); tabs.dialogs.customizing = null; tabs.cleanupIcons() },
+                    onCancel = { tabs.dialogs.customizing = null; tabs.cleanupIcons() },
+                )
+            }
         }
         tabs.dialogs.confirmClose?.let { id ->
             ConfirmCloseDialog(

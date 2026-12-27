@@ -1,5 +1,6 @@
 package azoth.app
 
+import azoth.core.Palettes
 import azoth.core.RestorePlan
 import azoth.term.TabTerminal
 import androidx.compose.runtime.mutableStateMapOf
@@ -13,6 +14,7 @@ class TabsController(
     val dialogs = DialogState()
     val terminals = mutableStateMapOf<Int, TabTerminal>()
     val look = LookController(stores.colors, stores.icons, terminals, ::sync)
+    private val icons = stores.icons
     private val loaded = stores.history.load()
     private val session = TabSession(
         ctx, RestorePlan.of(loaded, ctx.exists, ctx.home), look, terminals,
@@ -31,6 +33,15 @@ class TabsController(
         look.forgetAll()
         session.start()
         cleanupIcons()
+    }
+
+    /** The Customize window's state for tab [id]; [drawable] says whether the renderer can draw an SVG. */
+    fun customize(id: Int, drawable: (ByteArray) -> Boolean): CustomizeState {
+        val saved = look.colorsOf(id)
+        return CustomizeState(
+            saved.colors, saved.look, Palettes.byName(saved.paletteName ?: saved.basedOn) ?: Palettes.azoth,
+            icons, drawable, onPreview = { c, l -> look.preview(id, c, l) },
+        )
     }
 
     fun sync() = history.sync()
