@@ -47,7 +47,7 @@ class TabsController(
     fun pin(id: Int) = session.pin(id)
     fun unpin(id: Int) = session.unpin(id)
 
-    /** Right-click "Duplicate tab": a fresh shell in the same folder and look, right after tab [id]. */
+    /** Right-click "Duplicate tab": a new default-look tab in the same folder, right after tab [id]. */
     fun duplicate(id: Int) = session.duplicate(id)
 
     /** Drag-reorder: the new order is saved by the same sync as any other change. */

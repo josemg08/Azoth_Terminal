@@ -47,20 +47,23 @@ class DuplicateTabRealTest {
             // fresh session: the other shell's cd does not move the duplicate
             cd(c, a, demo2)
             assertEquals(demo.canonicalFile, cwdOf(c, d1))
-            // 2. look copy: custom colours + look
+            // 2. the look is NOT copied: custom colours/icon on the source, default on the duplicate
             val src = c.look.colorsOf(a)
             c.look.setColors(a, src.colors.copy(background = "#102030"), look = TabLook(iconColor = "#ff0000"))
             c.duplicate(a)
             val d2 = c.list.activeId
-            assertEquals("#102030", c.look.colorsOf(d2).colors.background)
-            assertEquals("#ff0000", c.look.colorsOf(d2).look.iconColor)
+            val fresh = c.look.colorsOf(d2)
+            val normal = c.look.colorsOf(b)
+            assertEquals(normal.colors, fresh.colors)
+            assertEquals(normal.paletteName, fresh.paletteName)
+            assertEquals(TabLook(), fresh.look)
             c.sync()
-            // history saved with order + same look; distinct entries
             val saved = azoth.history.HistoryStore(app.toPath().resolve("history.json")).load()
             assertEquals(c.list.tabs.size, saved.order.size)
             assertEquals(c.list.tabs.size, saved.order.toSet().size)
-            assertEquals("#102030", saved.get(saved.active!!)!!.colors.background)
-            assertEquals("#ff0000", saved.get(saved.active!!)!!.look.iconColor)
+            val entry = saved.get(saved.active!!)!!
+            assertEquals(normal.colors, entry.colors)
+            assertEquals(TabLook(), entry.look)
             // 3. pinned source: duplicate unpinned, first unpinned
             c.pin(a)
             c.duplicate(a)

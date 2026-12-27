@@ -36,6 +36,8 @@ class TabSession(
     val entryIds = mutableMapOf<Int, String>()
     /** Tabs to bring back from the last run, by the tab id they will get. */
     private val specs = mutableMapOf<Int, RestoreTab>()
+    /** Duplicated tabs' folders, by the tab id they will get. */
+    private val duplicateDirs = mutableMapOf<Int, String>()
 
     var list by mutableStateOf(
         plan?.let { p ->
@@ -65,16 +67,15 @@ class TabSession(
     }
 
     /**
-     * New tab right after [id] (unpinned, active) with a fresh shell in that tab's current folder (its start folder, else home,
-     * when that is gone) and a copy of its colours and look. Its name comes from the folder like any tab (there is no rename).
+     * New tab right after [id] (unpinned, active): a normal new tab with the default look and a fresh shell in that tab's
+     * current folder (its start folder, else home, when that is gone). Only the folder is taken from [id]; its name comes from it.
      */
     fun duplicate(id: Int) {
         val src = terminals[id] ?: return
         val dir = Reopen.startDirectory(src.cwd, src.startDir, home, exists)
         val added = list.duplicate(id, title(dir))
         if (added === list) return
-        val c = look.colorsOf(id)
-        specs[added.activeId] = RestoreTab(HistoryEntry(UUID.randomUUID().toString(), title(dir), dir, c.colors, c.paletteName, c.basedOn, false, System.currentTimeMillis(), true, c.look), dir)
+        duplicateDirs[added.activeId] = dir
         apply(added)
     }
 
@@ -102,7 +103,7 @@ class TabSession(
             platform,
             colors = spec?.entry?.colors ?: Palettes.azoth.colors,
             watermark = look.watermarkOf(look.begin(id, spec?.entry)),
-            startDir = spec?.dir ?: home,
+            startDir = spec?.dir ?: duplicateDirs.remove(id) ?: home,
             onCwd = { d -> if (list.tabs.any { it.id == id }) { list = list.rename(id, title(d)); onChange() } },
             onTabKey = { a -> when (a) {
                 KeyAction.NewTab -> newTab()
