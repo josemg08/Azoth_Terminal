@@ -8,7 +8,7 @@ plugins {
 }
 
 // Single source of the app version. Release tag must be "v" + this (see scripts/check-version.ps1).
-version = "1.0.2"
+version = "1.0.3"
 
 kotlin { jvmToolchain(25) }
 
