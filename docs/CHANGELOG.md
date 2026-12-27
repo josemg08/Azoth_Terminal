@@ -1,6 +1,10 @@
 # Changelog
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.0.7] - 2026-12-27
+### Added
+- Duplicate tab in the tab right-click menu: opens a new tab right after it, in the same folder, with the default look and a fresh shell. A pinned tab's duplicate is not pinned.
+
 ## [1.0.6] - 2026-12-27
 ### Added
 - Colour picker: click any colour square in Customize to open a popup with a saturation/brightness square, hue slider, hex field (and an alpha slider for the icon colour), old/new preview, OK and Cancel.
