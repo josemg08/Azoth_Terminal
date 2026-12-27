@@ -1,6 +1,9 @@
 package azoth.term
 
 import azoth.core.Cell
+import azoth.core.MouseEncoding
+import azoth.core.WheelNotches
+import azoth.core.WheelReport
 import azoth.core.IconGeometry
 import azoth.icons.IconRaster
 import azoth.core.ClickCursor
@@ -14,6 +17,7 @@ import azoth.colors.AzothSettings
 import azoth.core.TermColors
 import com.jediterm.terminal.TerminalColor
 import com.jediterm.terminal.TextStyle
+import com.jediterm.terminal.emulator.mouse.MouseFormat
 import com.jediterm.terminal.emulator.mouse.MouseMode
 import com.jediterm.terminal.model.StyleState
 import com.jediterm.terminal.model.TerminalTextBuffer
@@ -26,6 +30,7 @@ import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
+import java.awt.event.MouseWheelEvent
 import javax.swing.JPopupMenu
 import javax.swing.JScrollBar
 import javax.swing.SwingUtilities
@@ -60,6 +65,39 @@ class AzothPanel(private val az: AzothSettings, private val buf: TerminalTextBuf
         mouseReporting = mode != MouseMode.MOUSE_REPORTING_NONE
         super.terminalMouseModeSet(mode)
     }
+
+    @Volatile private var encoding = MouseEncoding.X10
+    override fun setMouseFormat(format: MouseFormat) {
+        encoding = when (format) {
+            MouseFormat.MOUSE_FORMAT_SGR -> MouseEncoding.SGR
+            MouseFormat.MOUSE_FORMAT_URXVT -> MouseEncoding.URXVT
+            MouseFormat.MOUSE_FORMAT_XTERM_EXT -> MouseEncoding.UTF8
+            else -> MouseEncoding.X10
+        }
+        super.setMouseFormat(format)
+    }
+
+    /** Set by the owner: bytes for the program (the terminal's connector). */
+    var sendToProgram: (ByteArray) -> Unit = {}
+    private val notches = WheelNotches()
+
+    /**
+     * Normal screen: the wheel scrolls Azoth's own scrollback. Alternate screen (Claude Code's full-screen UI): never
+     * arrow keys (they move its input box); if the program tracks the mouse it gets wheel reports in the encoding it
+     * chose, one per notch, and scrolls itself; otherwise nothing. Shift+wheel is ignored there.
+     */
+    override fun handleMouseWheelEvent(e: MouseWheelEvent, bar: JScrollBar) {
+        if (!buf.isUsingAlternateBuffer) return super.handleMouseWheelEvent(e, bar)
+        e.consume()
+        if (!mouseReporting || e.isShiftDown) return
+        val n = notches.add(e.preciseWheelRotation)
+        if (n == 0) return
+        val (col, row) = WheelReport.cell(e.x, e.y, insetXPx, cellWidth, cellHeight, buf.width, buf.height)
+        val mods = (if (e.isControlDown) WheelReport.CTRL else 0) or (if (e.isAltDown) WheelReport.ALT else 0)
+        val report = WheelReport.encode(n > 0, col, row, encoding, mods)
+        repeat(kotlin.math.abs(n)) { sendToProgram(report.toByteArray(encoding.charset)) }
+    }
+
     /** Right-click pastes (JediTerm would open its menu): paste, then hand back a menu that never shows. */
     override fun createPopupMenu(p: com.jediterm.terminal.ui.TerminalActionProvider): JPopupMenu {
         paste()

@@ -68,6 +68,7 @@ class AzothWidget(private val azSettings: AzothSettings) : JediTermWidget(azSett
     init {
         background = jc(azSettings.background)
         val panel = terminalPanel as AzothPanel
+        panel.sendToProgram = { ttyConnector?.write(it) }
         val selection = SelectionOps(panel, terminalTextBuffer)
         panel.addMouseListener(ClickCursorHandler(panel, selection, terminalTextBuffer, terminal) { ttyConnector })
         panel.addCustomKeyListener(KeyRouter(
