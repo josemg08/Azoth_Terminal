@@ -16,7 +16,7 @@ import androidx.compose.runtime.mutableStateMapOf
 /** What each tab looks like: terminal colours, tab colours and icon. Applies them live and saves them through the [ColorStore]; [onSaved] runs after a save. */
 class LookController(
     private val store: ColorStore,
-    val icons: IconStore,
+    private val icons: IconStore,
     private val terminals: Map<Int, TabTerminal>,
     private val onSaved: () -> Unit,
 ) {
@@ -37,8 +37,11 @@ class LookController(
     /** What this tab is saved as (the Azoth default when never changed). */
     fun colorsOf(id: Int): TabColors = store.get(id) ?: TabColors(id, Palettes.azoth.name, null, Palettes.azoth.colors)
 
+    /** The stored SVG behind [look]'s icon, or null. */
+    fun iconFile(look: TabLook) = icons.path(look.icon)
+
     fun watermarkOf(look: TabLook): Watermark? {
-        val file = icons.path(look.icon) ?: return null
+        val file = iconFile(look) ?: return null
         return Watermark(file, IconColor.parse(look.iconColor) ?: return null)
     }
 

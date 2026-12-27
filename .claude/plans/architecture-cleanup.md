@@ -18,7 +18,7 @@ Problems, by impact:
 ## Target layout
 
 ```
-azoth/Main.kt          composition root: builds the real objects
+azoth/Main.kt, Wiring.kt   composition root: window, real objects
   core/                rules, models, Platform. No UI, OS, files, JediTerm, pty4j, other azoth packages
   storage/             files on disk            -> core
   icons/               SVG rasterising          -> core
@@ -38,15 +38,15 @@ azoth/Main.kt          composition root: builds the real objects
 - Every logic class gets a test in the same commit.
 
 ## Steps
-1. **Packages.** `git mv` into the target layout; fix imports only. Palettes and colour field helpers to `core/`, JediTerm settings to `term/`, stores to `storage/`, controllers to `app/`, shared widgets to `ui/`. `IconStore.isSafeName` becomes a core rule. `AzothPalette` is deleted (`Chrome` and `DarkSwing` convert `Palettes.azoth`).
-2. **Terminal seam + controller tests.** `term/TabTerminal` interface and `TerminalStart` parameters; `TabsController` gets a factory. Tests for `TabsController`, `TabSession`, `LookController`, `HistoryController` with fake terminals, fake clock, real stores in a temp folder.
-3. **Split tab logic.** `BusyTracker` out of `TabSession`; `ShellContext` (shell, home, exists, clock) replaces repeated arguments; `TabHost` moves to `ui/tabs` so `app/` holds no views.
-4. **Split Customize.** `CustomizeState` (edit, reset, cancel, validity, icon choice) and `PickerState`, both tested; composables under ~40 lines.
-5. **Split terminal and UI pieces.** `WheelReporter`, `WatermarkPainter`, `ScreenArrows` (click to arrow keys, tested without a window); delete the dead `keys` overload; `TabMenus`, `AppDialogs`, `AppRoot`; drag maths to `core`; `History.kt` and `TabList.kt` split by type.
-6. **OS names.** Console host process names move to `Platform`.
-7. **ArchitectureTest.** Plain kotlin.test: line limit, allowed package directions, no file/UI access in core. Prove it fails once.
-8. **Docs.** `CLAUDE.md` (layers, rules, run/build/release), README Architecture, spec, plan, `docs/manual-checks.md`, `docs/architecture-audit.md`.
-9. **Final check.** `gradlew build createDistributable`, smoke start with a temp `APPDATA`.
+1. **[done e916768] Packages.** `git mv` into the target layout; fix imports only. Palettes and colour field helpers to `core/`, JediTerm settings to `term/`, stores to `storage/`, controllers to `app/`, shared widgets to `ui/`. `IconStore.isSafeName` becomes a core rule. `AzothPalette` is deleted (`Chrome` and `DarkSwing` convert `Palettes.azoth`).
+2. **[done affa9a1] Terminal seam + controller tests.** `term/TabTerminal` interface and `TerminalStart` parameters; `TabsController` gets a factory. Tests for `TabsController`, `TabSession`, `LookController`, `HistoryController` with fake terminals, fake clock, real stores in a temp folder.
+3. **[done 289507c] Split tab logic.** `BusyTracker` out of `TabSession`; `ShellContext` (shell, home, exists, clock) replaces repeated arguments; `TabHost` moves to `ui/tabs` so `app/` holds no views.
+4. **[done 45502b9] Split Customize.** `CustomizeState` (edit, reset, cancel, validity, icon choice) and `PickerState`, both tested; composables under ~40 lines.
+5. **[done 0c4ee0a] Split terminal and UI pieces.** `WheelReporter`, `WatermarkPainter`, `ClickArrows` in `core` (click to arrow keys, tested without a window); delete the dead `keys` overload; `TabMenus`, `AppDialogs`, `AppRoot`; drag maths to `core`; `History.kt` and `TabList.kt` split by type.
+6. **[done 301a447] OS names.** Console host process names move to `Platform`.
+7. **[done 892aebd] ArchitectureTest.** Plain kotlin.test: line limit, allowed package directions, no file/UI access in core. Prove it fails once.
+8. **[done 0bfe080] Docs.** `CLAUDE.md` (layers, rules, run/build/release), README Architecture, spec, plan, `docs/manual-checks.md`, `docs/architecture-audit.md`.
+9. **[done] Final check.** `gradlew build createDistributable`, smoke start with a temp `APPDATA`.
 
 ## Deliberately left out
 - Store interfaces, use-case classes, DI library, Gradle modules: one implementation each, tests use real stores on temp folders.

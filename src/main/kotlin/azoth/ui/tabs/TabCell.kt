@@ -77,7 +77,7 @@ private fun CloseX(bg: Color, textColor: Color, onClose: () -> Unit) {
 /** The small icon on the left of the tab name: the tab's SVG in the icon colour, fully opaque, 21 dp. Nothing when the tab has no icon. */
 @Composable
 private fun TabIcon(look: TabLook, c: TabsController) {
-    val file = c.look.icons.path(look.icon) ?: return
+    val file = c.look.iconFile(look) ?: return
     val argb = IconColor.opaque(IconColor.parse(look.iconColor) ?: return)
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val px = Math.ceil(21 * density.toDouble()).toInt()

@@ -17,5 +17,6 @@ After the cleanup in `.claude/plans/architecture-cleanup.md` (start: 3b1a346, re
 - `WindowTheme`: needs a real window handle.
 
 ## Seen, not changed (behaviour was to stay the same)
+- Escape does not close Customize until something inside it has focus (a field, for example): the window asks for no focus. The 1.0.9 code has the same key handler.
 - `colors.json` is emptied at every start and rewritten while running; `history.json` already holds the same colours. `ColorStore` could be memory only.
 - Storage writes of `colors.json` throw if the disk refuses; `history.json` writes are guarded.

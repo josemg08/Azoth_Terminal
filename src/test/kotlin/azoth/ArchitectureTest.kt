@@ -42,7 +42,7 @@ class ArchitectureTest {
         val bad = sources.flatMap { f ->
             val layer = layerOf(f)
             val may = allowed[layer] ?: return@flatMap emptyList()
-            Regex("\\bazoth\\.(\\w+)\\.").findAll(code(f)).map { it.groupValues[1] }
+            Regex("(?<![\\w.])azoth\\.(\\w+)\\.").findAll(code(f)).map { it.groupValues[1] }
                 .filter { it != layer && it !in may }.distinct().map { "${f.name}: $layer uses $it" }.toList()
         }
         assertEquals(emptyList(), bad)
