@@ -63,7 +63,7 @@ class CwdOscFilter(
         private const val BEL = '\u0007'
         private const val MAX = 4096
 
-        /** The window-title form: the console layer in use (winpty) drops OSC 9;9 but passes the title, so our hook sets it too. */
+        /** The window-title form: our hook sets it too, for a console layer that drops OSC 9;9 but passes the title. */
         const val TITLE_MARKER = "AZOTHCWD:"
         private val prefixes = listOf("7;", "9;9;", "9;4;", "0;", "2;")
 

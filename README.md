@@ -45,6 +45,17 @@ Needs JDK 25.
 ## Tech and supply chain
 Kotlin, Compose Multiplatform Desktop, JediTerm, pty4j (ConPTY on Windows). Exact version pins, Gradle dependency verification and lockfile, few dependencies, no install-time scripts.
 
+## Architecture
+Dependencies point inward, and `ArchitectureTest` fails the build when one does not.
+```
+ui  ->  app  ->  storage, term  ->  core
+platform, icons  ->  core
+```
+- `core`: pure rules (tabs, history, click-to-cursor, colours, safe keys) and the `Platform` interface.
+- `platform`: the only Windows-specific package. Another OS means one more `Platform` implementation.
+- `term`: the JediTerm and pty4j adapter. `app` sees it as `TabTerminal`, so tab logic is tested without shells.
+- `app`: controllers and screen state. `ui`: Compose only.
+
 ## Status
 Windows only for now. The core is OS-neutral; macOS and Linux come later. Details: [spec](docs/spec.md), [plan](docs/plan.md), [changelog](docs/CHANGELOG.md).
 

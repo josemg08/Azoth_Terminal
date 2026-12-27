@@ -4,7 +4,7 @@
 
 **Goal:** the v1 spec in `docs/spec.md`.
 **Stack:** Kotlin, Compose Desktop, JediTerm, pty4j. Package root `azoth`.
-**Layout:** `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `src/main/kotlin/azoth/{Main.kt, term/, tabs/, colors/, history/, platform/}`, `src/test/kotlin/azoth/`.
+**Layout:** `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `src/main/kotlin/azoth/{Main.kt, Wiring.kt, core/, storage/, icons/, platform/, term/, app/, ui/}` (layers in `CLAUDE.md`; file paths in the tasks below are as first planned), `src/test/kotlin/azoth/`.
 
 ## Task 1: Skeleton, empty window [x]
 - Files: `settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `gradle/wrapper/*`, `src/main/kotlin/azoth/Main.kt`
@@ -34,11 +34,11 @@
 ## Task 6: History and reopen [x]
 - Files: `history/HistoryStore.kt` (`%APPDATA%\Azoth\history.json`), `history/HistoryPanel.kt`, `platform/CwdTracker.kt`, tests
 - Steps: record closed tabs (id, cwd, colours); history button lists them; click, "open again?", reopen in same cwd if `exists()` else show "folder no longer exists"; same colours.
-- Done: the shells are started with a prompt hook (PowerShell `prompt` wrapper, cmd `PROMPT`) that prints OSC 9;9 and a title marker (`OSC 0;AZOTHCWD:<dir>`); the default pty layer (winpty) drops OSC 9;9 but passes the title, so the marker is what arrives; `core/CwdOscFilter` parses and hides all three forms (9;9, OSC 7, marker). History is `%APPDATA%\Azoth\history.json` (200 entries, one per terminal id; open tabs are restored at startup).
+- Done: the shells are started with a prompt hook (PowerShell `prompt` wrapper, cmd `PROMPT`) that prints OSC 9;9 and a title marker (`OSC 0;AZOTHCWD:<dir>`); the hook sends both, because a console layer can drop OSC 9;9 but still pass the title (the first one used here, winpty, did; the app now uses ConPTY); `core/CwdOscFilter` parses and hides all three forms (9;9, OSC 7, marker). History is `%APPDATA%\Azoth\history.json` (200 entries, one per terminal id; open tabs are restored at startup).
 - Caveat: cmd and PowerShell do not report the folder. Use a PowerShell prompt hook (our startup `-Command` wraps `prompt` to emit OSC 7 / OSC 9;9) and parse it in JediTerm; cmd via `PROMPT $E]9;9;$P$E\$P$G`. Fallback: last known start folder.
 - Verify: `cd` in a tab, close, reopen from history: lands in that folder; delete the folder first: message shown.
 
-## Task 7: Packaging and CI
+## Task 7: Packaging and CI [x]
 - Files: `build.gradle.kts` (jpackage via Compose `nativeDistributions`), `.github/workflows/ci.yml`
 - Steps: `packageMsi`/`packageExe`, CI runs `build` + tests on Windows, dependency verification on.
 - Verify: `./gradlew packageExe` makes an installer that launches on a clean-ish profile; CI green.

@@ -1,6 +1,10 @@
 # Changelog
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [Unreleased]
+### Changed
+- Internal restructure into layers (core, storage, icons, platform, term, app, ui), with tests that enforce them. No change in behaviour intended.
+
 ## [1.0.9] - 2026-12-28
 ### Fixed
 - Mouse wheel: it scrolls Azoth's scrollback on the normal screen, and Claude Code's own conversation through mouse wheel reports. It never sends arrow keys, so Claude's input box no longer reacts to scrolling.
