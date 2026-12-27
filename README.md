@@ -10,6 +10,7 @@
 
 ## Features
 - **Tabs**, each with its own terminal. **Pin** the ones you keep.
+- **Scrolling that works with Claude Code**: the wheel scrolls Claude's conversation without touching the input box, plus a dark scrollbar for the scrollback.
 - **Shift+Enter in Claude Code** adds a new line to your prompt without sending it.
 - **Busy indicator**: a tab pulses a small dot while Claude Code is working, also on background tabs.
 - **Duplicate tab**: right-click a tab to open a new one in the same folder.
