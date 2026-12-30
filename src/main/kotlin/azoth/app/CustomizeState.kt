@@ -8,6 +8,7 @@ import azoth.core.Hex
 import azoth.core.IconColor
 import azoth.core.Palette
 import azoth.core.TabLook
+import azoth.core.ThemeName
 import azoth.core.TermColors
 import azoth.core.fields
 import azoth.core.withField
@@ -46,6 +47,15 @@ class CustomizeState(
         private set
     var iconNote by mutableStateOf(if (initialLook.icon != null) IconNote("Current icon", false) else null)
         private set
+
+    var themeName by mutableStateOf("")
+        private set
+    /** Why the last "Save theme" failed, if it did. */
+    var saveError by mutableStateOf<String?>(null)
+
+    fun editThemeName(v: String) { themeName = v.take(ThemeName.MAX); saveError = null }
+
+    val canSaveTheme: Boolean get() = isValid && ThemeName.isValid(themeName)
 
     val isValid: Boolean
         get() = texts.all(Hex::isValid) && Hex.isValid(tabBackground) && Hex.isValid(tabText) && IconColor.isValid(iconColor)

@@ -11,6 +11,8 @@ class DialogState {
     var confirmClose by mutableStateOf<Int?>(null)
     /** Tab whose Customize window is open. */
     var customizing by mutableStateOf<Int?>(null)
+    /** Saved theme waiting for "Delete theme?". */
+    var deleteTheme by mutableStateOf<String?>(null)
     var historyOpen by mutableStateOf(false)
     /** Row clicked in History: waiting for "Open this terminal again?". */
     var reopenAsk by mutableStateOf<HistoryEntry?>(null)

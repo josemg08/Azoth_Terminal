@@ -47,13 +47,14 @@ fun CustomizeScreen(
     state: CustomizeState,
     onApply: (TermColors, TabLook) -> Unit,
     onCancel: () -> Unit,
+    onSaveTheme: () -> Boolean,
 ) {
     val picker = remember { ColorPickerHost() }
     fun cancel() { picker.dismiss(); state.revert(); onCancel() }
     DialogWindow(
         onCloseRequest = ::cancel,
-        state = rememberDialogState(position = WindowPosition(Alignment.Center), width = Fib.d233 + Fib.d233 + Fib.d144 + Fib.d13, height = Fib.d233 + Fib.d233 + Fib.d89 + Fib.d34 + Fib.d144 + Fib.d5),
-        title = "Azoth - Change colors", resizable = false,
+        state = rememberDialogState(position = WindowPosition(Alignment.Center), width = Fib.d233 + Fib.d233 + Fib.d144 + Fib.d13, height = Fib.d233 + Fib.d233 + Fib.d89 + Fib.d34 + Fib.d144 + Fib.d5 + Fib.d21),
+        title = "Azoth - New theme", resizable = false,
     ) {
         DisposableEffect(window) { platform.darkTitleBar(window.windowHandle); onDispose {} }
         ColorPickerLayer(picker, window)
@@ -62,7 +63,10 @@ fun CustomizeScreen(
                 Modifier.fillMaxSize().background(Chrome.black).padding(Fib.d21)
                     .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { cancel(); true } else false },
             ) {
-                CustomizeFields(window, tabTitle, state)
+                CustomizeFields(window, tabTitle, state) {
+                    picker.dismiss()
+                    if (!onSaveTheme()) state.saveError = "Could not save the theme."
+                }
                 Spacer(Modifier.weight(1f))
                 CustomizeButtons(
                     state, onReset = { picker.dismiss(); state.reset() }, onCancel = ::cancel,
@@ -74,10 +78,12 @@ fun CustomizeScreen(
 }
 
 @Composable
-private fun ColumnScope.CustomizeFields(window: java.awt.Dialog, tabTitle: String, state: CustomizeState) {
-    Label("Colors for tab: $tabTitle", Chrome.text, 16.sp)
+private fun ColumnScope.CustomizeFields(window: java.awt.Dialog, tabTitle: String, state: CustomizeState, onSave: () -> Unit) {
+    Label("New theme for tab: $tabTitle", Chrome.text, 16.sp)
     Spacer(Modifier.height(Fib.d3))
     Label("Changes show live in the terminal. Hex as #RRGGBB.", Chrome.dim, 12.sp)
+    Spacer(Modifier.height(Fib.d5))
+    ThemeNameRow(state, onSave)
     Spacer(Modifier.height(Fib.d13))
     MainColorsSection(state.texts, state::editColor)
     Spacer(Modifier.height(Fib.d8))

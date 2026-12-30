@@ -18,7 +18,7 @@ class CustomizeStateTest {
     private val dir = Files.createTempDirectory("azoth-customize")
     private val previews = mutableListOf<Pair<TermColors, TabLook>>()
     private val state = CustomizeState(
-        Palettes.azoth.colors, TabLook(), Palettes.nord, IconStore(dir.resolve("icons")), IconRaster::parses,
+        Palettes.azoth.colors, TabLook(), Palettes.dracula, IconStore(dir.resolve("icons")), IconRaster::parses,
     ) { c, l -> previews += c to l }
     private val svg = """<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"""
 
@@ -63,8 +63,8 @@ class CustomizeStateTest {
         state.chooseBundledIcon("mine", svg.toByteArray())
         state.editTabText("#AABBCC")
         state.reset()
-        assertEquals(Palettes.nord.colors, state.colors)
-        assertEquals(Palettes.nord.colors.background, state.texts[0])
+        assertEquals(Palettes.dracula.colors, state.colors)
+        assertEquals(Palettes.dracula.colors.background, state.texts[0])
         assertEquals(TabLook().tabText, state.tabText)
         assertNotNull(state.look.icon)
     }

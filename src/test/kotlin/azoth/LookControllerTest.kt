@@ -11,22 +11,22 @@ class LookControllerTest {
     private val id = f.app.list.activeId
 
     @Test fun aPaletteIsAppliedAndSavedByName() {
-        look.setPalette(id, Palettes.nord)
-        assertEquals(Palettes.nord.colors, f.terminal().colors)
-        assertEquals("Nord", look.colorsOf(id).paletteName)
+        look.setPalette(id, Palettes.dracula)
+        assertEquals(Palettes.dracula.colors, f.terminal().colors)
+        assertEquals("Dracula", look.colorsOf(id).paletteName)
     }
 
     @Test fun editedColoursRememberThePaletteTheyCameFrom() {
-        look.setPalette(id, Palettes.nord)
-        look.setColors(id, Palettes.nord.colors.copy(background = "#010203"))
+        look.setPalette(id, Palettes.dracula)
+        look.setColors(id, Palettes.dracula.colors.copy(background = "#010203"))
         assertEquals(null, look.colorsOf(id).paletteName)
-        assertEquals("Nord", look.colorsOf(id).basedOn)
+        assertEquals("Dracula", look.colorsOf(id).basedOn)
     }
 
     @Test fun previewShowsWithoutSaving() {
         val before = look.colorsOf(id)
-        look.preview(id, Palettes.dracula.colors, TabLook(tabBackground = "#112233"))
-        assertEquals(Palettes.dracula.colors, f.terminal().colors)
+        look.preview(id, Palettes.solarizedDark.colors, TabLook(tabBackground = "#112233"))
+        assertEquals(Palettes.solarizedDark.colors, f.terminal().colors)
         assertEquals("#112233", look.looks.getValue(id).tabBackground)
         assertEquals(before, look.colorsOf(id))
     }

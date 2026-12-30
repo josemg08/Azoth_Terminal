@@ -14,7 +14,7 @@ class HistoryControllerTest {
         f.app.newTab()
         val id = f.app.list.activeId
         f.terminal().report(dir)
-        f.app.look.setPalette(id, Palettes.nord)
+        f.app.look.setPalette(id, Palettes.dracula)
         f.time += 5_000
         f.app.close(id)
         f.app.sync()
@@ -25,7 +25,7 @@ class HistoryControllerTest {
         val e = closedTab("D:\\demo")
         assertEquals("D:\\demo", e.cwd)
         assertEquals("demo", e.title)
-        assertEquals(Palettes.nord.colors, e.colors)
+        assertEquals(Palettes.dracula.colors, e.colors)
         assertEquals(f.time, e.lastUsed)
         assertEquals(e.id, f.history.load().closedNewestFirst().first().id)
     }
@@ -36,7 +36,7 @@ class HistoryControllerTest {
         assertEquals(e, f.app.dialogs.reopenAsk)
         f.app.history.confirmReopen()
         assertEquals("D:\\demo", f.terminal().startDir)
-        assertEquals(Palettes.nord.colors, f.terminal().colors)
+        assertEquals(Palettes.dracula.colors, f.terminal().colors)
         f.app.sync()
         assertTrue(f.app.history.previous.none { it.id == e.id })
     }
@@ -61,11 +61,11 @@ class HistoryControllerTest {
 
     @Test fun openTabsComeBackAfterARestart() {
         f.terminal().report("D:\\demo")
-        f.app.look.setPalette(f.app.list.activeId, Palettes.nord)
+        f.app.look.setPalette(f.app.list.activeId, Palettes.dracula)
         f.app.pin(f.app.list.activeId)
         val again = f.restart()
         assertEquals("D:\\demo", again.terminal().startDir)
-        assertEquals(Palettes.nord.colors, again.terminal().colors)
+        assertEquals(Palettes.dracula.colors, again.terminal().colors)
         assertTrue(again.app.list.active.pinned)
     }
 }

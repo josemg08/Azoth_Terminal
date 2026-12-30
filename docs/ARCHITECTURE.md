@@ -7,7 +7,7 @@ Paths are under `src/main/kotlin/azoth/`; tests in `src/test/kotlin/azoth/`. Lay
 |---|---|---|
 | Tabs: open, close, pin, drag, duplicate | `TabList`, `TabSession`, `TabBar` | [tabs](tabs.md) |
 | History and restore | `HistoryLog`, `HistoryController`, `HistoryPanel` | [history](history.md) |
-| Colours, palettes, icon, watermark | `LookController`, `CustomizeState`, `CustomizeScreen` | [customize](customize.md) |
+| Colours, palettes, saved themes, icon, watermark | `LookController`, `CustomizeState`, `CustomizeScreen` | [customize](customize.md) |
 | Shell, folder tracking, busy dot | `TerminalTab`, `TerminalSession`, `CwdOscFilter` | [terminal](terminal.md) |
 | Keys, clicks, selection, wheel | `KeyPolicy`, `ClickArrows`, `AzothWidget` | [input](input.md) |
 | Another operating system | `Platform`, `WindowsPlatform` | |

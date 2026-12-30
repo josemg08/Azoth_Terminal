@@ -21,9 +21,9 @@ class ColorsTest {
     }
 
     @Test fun everyPaletteIsComplete() {
-        assertEquals(10, Palettes.all.size)
+        assertEquals(4, Palettes.all.size)
         assertEquals(
-            listOf("Azoth default", "Campbell", "One Half Dark", "Tango Dark", "Solarized Dark", "Gruvbox Dark", "Dracula", "Nord", "Monokai", "Vintage"),
+            listOf("Azoth default", "One Half Dark", "Solarized Dark", "Dracula"),
             Palettes.all.map { it.name },
         )
         for (p in Palettes.all) {
@@ -46,11 +46,6 @@ class ColorsTest {
         assertEquals("#282A36", Palettes.dracula.colors.background)
         assertEquals("#FF5555", Palettes.dracula.colors.ansi[1])
         assertEquals("#002B36", Palettes.solarizedDark.colors.background)
-        assertEquals("#2E3440", Palettes.nord.colors.background)
-        assertEquals("#0C0C0C", Palettes.campbell.colors.background)
-        assertEquals("#FB4934", Palettes.gruvboxDark.colors.ansi[9])
-        assertEquals("#272822", Palettes.monokai.colors.background)
-        assertEquals("#C0C0C0", Palettes.vintage.colors.foreground)
     }
 
     @Test fun invalidColoursAreDetected() {
@@ -62,9 +57,9 @@ class ColorsTest {
     }
 
     @Test fun matchingFindsBuiltInIgnoringCase() {
-        val lower = Palettes.nord.colors.copy(background = Palettes.nord.colors.background.lowercase())
-        assertEquals("Nord", Palettes.matching(lower)?.name)
-        assertNull(Palettes.matching(Palettes.nord.colors.copy(background = "#000001")))
+        val lower = Palettes.dracula.colors.copy(background = Palettes.dracula.colors.background.lowercase())
+        assertEquals("Dracula", Palettes.matching(lower)?.name)
+        assertNull(Palettes.matching(Palettes.dracula.colors.copy(background = "#000001")))
     }
 
     private fun tmp() = Files.createTempDirectory("azoth-colors").resolve("sub/colors.json")
@@ -89,10 +84,10 @@ class ColorsTest {
     @Test fun storeOverwritesAndRemoves() {
         val f = tmp()
         val s = ColorStore(f)
-        s.set(TabColors(3, "Nord", null, Palettes.nord.colors))
-        s.set(TabColors(3, "Monokai", null, Palettes.monokai.colors))
+        s.set(TabColors(3, "Dracula", null, Palettes.dracula.colors))
+        s.set(TabColors(3, "One Half Dark", null, Palettes.oneHalfDark.colors))
         assertEquals(1, ColorStore(f).all().size)
-        assertEquals("Monokai", ColorStore(f).get(3)?.paletteName)
+        assertEquals("One Half Dark", ColorStore(f).get(3)?.paletteName)
         s.remove(3)
         assertNull(ColorStore(f).get(3))
     }
@@ -104,14 +99,14 @@ class ColorsTest {
         assertEquals(0, ColorStore(f).all().size)
         Files.writeString(f, """{"tabs":[{"tabId":1,"colors":{"background":"red","foreground":"#FFFFFF","cursor":"#FFFFFF","selection":"#000000","ansi":[]}}]}""")
         assertNull(ColorStore(f).get(1))
-        assertFailsWith<IllegalArgumentException> { ColorStore(f).set(TabColors(1, null, null, Palettes.nord.colors.copy(cursor = "x"))) }
+        assertFailsWith<IllegalArgumentException> { ColorStore(f).set(TabColors(1, null, null, Palettes.dracula.colors.copy(cursor = "x"))) }
     }
 
     @Test fun fileFormatListsTabsWithFullColours() {
         val f = tmp()
-        ColorStore(f).set(TabColors(7, "Nord", null, Palettes.nord.colors))
+        ColorStore(f).set(TabColors(7, "Dracula", null, Palettes.dracula.colors))
         val text = Files.readString(f)
-        assertTrue("\"tabId\": 7" in text && "\"paletteName\": \"Nord\"" in text && "\"ansi\"" in text, text)
+        assertTrue("\"tabId\": 7" in text && "\"paletteName\": \"Dracula\"" in text && "\"ansi\"" in text, text)
     }
 
     @Test fun applyingColoursToSettingsProvider() {

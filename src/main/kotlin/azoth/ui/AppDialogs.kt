@@ -17,6 +17,11 @@ internal fun AppDialogs(tabs: TabsController, platform: Platform, window: java.a
     tabs.dialogs.confirmClose?.let { id ->
         ConfirmCloseDialog(window, titleOf(id), onCancel = { tabs.dialogs.confirmClose = null }, onClose = { tabs.close(id) })
     }
+    tabs.dialogs.deleteTheme?.let { name ->
+        fun done() { tabs.dialogs.deleteTheme = null }
+        ConfirmDialog(window, "Delete theme?", "\"$name\" leaves the list. Tabs using it keep their look.", "Cancel", "Delete",
+            onCancel = ::done, onOk = { tabs.look.deleteTheme(name); done(); tabs.cleanupIcons() })
+    }
     if (tabs.dialogs.historyOpen) HistoryPanel(window, tabs)
     HistoryQuestions(tabs, window)
 }
@@ -25,11 +30,12 @@ internal fun AppDialogs(tabs: TabsController, platform: Platform, window: java.a
 private fun CustomizeDialog(tabs: TabsController, platform: Platform, id: Int, title: String) {
     fun done() { tabs.dialogs.customizing = null; tabs.cleanupIcons() }
     key(id) {
+        val state = remember { tabs.customize(id, IconRaster::parses) }
         CustomizeScreen(
-            platform, title,
-            state = remember { tabs.customize(id, IconRaster::parses) },
+            platform, title, state,
             onApply = { c, look -> tabs.look.setColors(id, c, look = look); done() },
             onCancel = ::done,
+            onSaveTheme = { tabs.look.saveTheme(id, state.themeName, state.colors, state.look).also { if (it) done() } },
         )
     }
 }

@@ -9,19 +9,48 @@ import azoth.core.TabLook
 import azoth.core.TermColors
 import azoth.storage.ColorStore
 import azoth.storage.IconStore
+import azoth.storage.ThemeStore
+import azoth.core.Theme
 import azoth.term.TabTerminal
 import azoth.term.Watermark
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /** What each tab looks like: terminal colours, tab colours and icon. Applies them live and saves them through the [ColorStore]; [onSaved] runs after a save. */
 class LookController(
     private val store: ColorStore,
     private val icons: IconStore,
+    private val themes: ThemeStore,
     private val terminals: Map<Int, TabTerminal>,
     private val onSaved: () -> Unit,
 ) {
     /** The look each tab shows right now, including an unapplied preview from Customize (the tab bar reads this). What is saved is [colorsOf]. */
     val looks = mutableStateMapOf<Int, TabLook>()
+
+    /** The themes the user saved, oldest first. */
+    var savedThemes by mutableStateOf(themes.themes)
+        private set
+
+    /** Save [c] and [look] as theme [name] and apply it to the tab. False when it could not be saved. */
+    fun saveTheme(id: Int, name: String, c: TermColors, look: TabLook): Boolean {
+        if (!themes.save(Theme(name.trim(), c, look))) return false
+        savedThemes = themes.themes
+        setColors(id, c, look = look)
+        return true
+    }
+
+    /** Remove a saved theme. Tabs that use it keep their look. */
+    fun deleteTheme(name: String) { if (themes.delete(name)) savedThemes = themes.themes }
+
+    /** A saved theme replaces the tab's colours, tab colours and icon. */
+    fun setTheme(id: Int, t: Theme) = setColors(id, t.colors, look = t.look)
+
+    /** The name the theme list marks for this tab: a saved theme it matches, else its built-in palette. */
+    fun themeNameOf(id: Int): String? = colorsOf(id).let { now ->
+        savedThemes.firstOrNull { it.matches(now.colors, now.look) }?.name ?: now.paletteName
+    }
 
     /** Tab ids restart each run; the colours come back from the history. */
     fun forgetAll() = store.retainOnly(emptySet())
@@ -66,9 +95,9 @@ class LookController(
         onSaved()
     }
 
-    /** Delete icon files nothing uses: not in [historyIcons], not in a tab's saved or live look. Safe while no Customize window is choosing one. */
+    /** Delete icon files nothing uses: not in [historyIcons], a saved theme, or a tab's saved or live look. Safe while no Customize window is choosing one. */
     fun cleanupIcons(historyIcons: Set<String>) {
-        val keep = historyIcons + store.all().mapNotNull { it.look.icon } + looks.values.mapNotNull { it.icon }
+        val keep = historyIcons + themes.themes.mapNotNull { it.look.icon } + store.all().mapNotNull { it.look.icon } + looks.values.mapNotNull { it.icon }
         runCatching { icons.cleanup(keep) }
     }
 

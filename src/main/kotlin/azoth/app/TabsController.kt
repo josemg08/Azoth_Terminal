@@ -13,7 +13,7 @@ class TabsController(
 ) {
     val dialogs = DialogState()
     val terminals = mutableStateMapOf<Int, TabTerminal>()
-    val look = LookController(stores.colors, stores.icons, terminals, ::sync)
+    val look = LookController(stores.colors, stores.icons, stores.themes, terminals, ::sync)
     private val icons = stores.icons
     private val loaded = stores.history.load()
     private val session = TabSession(

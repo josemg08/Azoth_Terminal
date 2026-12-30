@@ -16,7 +16,7 @@
 - **Duplicate tab**: right-click a tab to open a new one in the same folder.
 - **Colour picker**: click any colour square in Customize to pick a colour (square, hue, hex, alpha for the icon).
 - **Drag to reorder**: drag a tab to move it; pinned tabs stay grouped on the left.
-- **Colours per tab**: 10 terminal palettes (Campbell, One Half Dark, Tango, Solarized, Gruvbox, Dracula, Nord, Monokai, Vintage, Azoth) and a full **Customize** screen (background, text, 16 ANSI colours, tab colours).
+- **Themes per tab**: 4 built-in (Azoth, One Half Dark, Solarized Dark, Dracula) plus your own: **Customize** → **New theme** sets background, text, 16 ANSI colours, tab colours and icon, and **Save theme** keeps it for other tabs.
 - **Icon and watermark per tab**: pick an SVG, it shows on the tab and faintly behind the text.
 - **Programs keep their colours**: Claude Code's truecolor, 256-colour, bold and dim text show exactly as requested; palettes only set the base colours.
 - **History**: reopen a closed terminal in the same folder, with the same colours. Tabs are restored on startup.

@@ -6,8 +6,8 @@ Built mainly for Claude Code. Windows first, structure OS-neutral.
 - [x] Default look: black background, white text.
 - [x] Tabs, each with its own terminal.
 - [x] Pin tabs: pinned tab has no close button, closing needs confirm, pinned tabs sit left.
-- [x] Right-click tab menu: Pin/Unpin, Duplicate tab, Change colors, Close.
-- [x] Change colors: built-in terminal palettes (the well-known ones: Campbell, One Half Dark, Tango Dark, Solarized Dark, Gruvbox Dark, Dracula, Nord, Monokai, Vintage, plus the default Azoth black/white), plus Customize screen (background, text, full 16-colour ANSI palette), per terminal, saved.
+- [x] Right-click tab menu: Pin/Unpin, Duplicate tab, Customize, Close.
+- [x] Customize: New theme first, then the built-in themes (Azoth default, One Half Dark, Solarized Dark, Dracula) and the saved ones. New theme edits background, text, the 16 ANSI colours, tab colours and icon, per terminal; Save theme keeps them under a name (25 characters max) for any tab, and a saved theme can be deleted.
 - [x] Design: sizes follow the Fibonacci sequence (spacing, tab height, padding, font steps), from KouraiKhryseai's golden-ratio idea. Colours are terminal palettes only (no Material colour roles). Chrome stays dark.
 - [x] History button lists previous terminals. Click, then "open again?", then reopen in the same directory if it still exists (else say so), with the same colours.
 - [x] Ctrl pressed repeatedly never closes the terminal or ends the shell. Ctrl+D is also blocked from ending it.
