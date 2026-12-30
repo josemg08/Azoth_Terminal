@@ -2,8 +2,14 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.1.0] - 2026-12-29
+### Added
+- Save your own themes: Customize, New theme, name it (up to 25 characters), Save theme. It keeps the terminal colours, tab colours and icon, and any tab can pick it from the list. The ✕ next to a saved theme deletes it.
 ### Changed
-- Internal restructure into layers (core, storage, icons, platform, term, app, ui), with tests that enforce them. No change in behaviour intended.
+- The tab menu says "Customize"; "New theme" is first in its list.
+- Built-in themes are now Azoth default, One Half Dark, Solarized Dark and Dracula. Tabs using a removed one keep their colours.
+- Internal restructure into layers (core, storage, icons, platform, term, app, ui), with tests that enforce them.
 
 ## [1.0.9] - 2026-12-28
 ### Fixed
